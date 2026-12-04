@@ -25,6 +25,10 @@ export function soloDigitos(tel) {
   if (d.length === 10) d = "1" + d;      // números de PR/EE. UU. sin el 1
   return d;
 }
+export function telBonito(t) {
+  const d = soloDigitos(t); const n = d.length === 11 && d[0] === "1" ? d.slice(1) : d;
+  return n.length === 10 ? `(${n.slice(0,3)}) ${n.slice(3,6)}-${n.slice(6)}` : t;
+}
 export function aMin(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
 export function aHora(min) { return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
 export function hora12(hhmm) {
@@ -81,7 +85,109 @@ export async function crearCita(cita) {
   return data;
 }
 
+// ---------- cuentas de clientes ----------
+const KD = { usuario: "acicalao_demo_usuario", clientes: "acicalao_demo_clientes", mascotas: "acicalao_demo_mascotas" };
+
+export async function usuarioActual() {
+  const c = await cliente();
+  if (!c) { try { return JSON.parse(localStorage.getItem(KD.usuario) || "null"); } catch { return null; } }
+  const { data } = await c.auth.getSession();
+  return data.session ? { id: data.session.user.id, email: data.session.user.email } : null;
+}
+export async function registrarse({ email, clave, nombre, telefono }) {
+  const c = await cliente();
+  if (!c) {
+    const u = { id: uid(), email }; localStorage.setItem(KD.usuario, JSON.stringify(u));
+    await guardarPerfil({ nombre, telefono, email }); return u;
+  }
+  const { data, error } = await c.auth.signUp({ email, password: clave,
+    options: { emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#cuenta" } });
+  if (error) throw new Error(/registered|exists/i.test(error.message) ? "Ya existe una cuenta con ese email. Entra con tu contraseña."
+    : /password/i.test(error.message) ? "La contraseña debe tener por lo menos 8 caracteres." : "No se pudo crear la cuenta: " + error.message);
+  if (!data.session) {
+    try { localStorage.setItem("acicalao_perfil_pendiente", JSON.stringify({ nombre, telefono, email })); } catch {}
+    throw new Error("¡Listo! Te enviamos un email para confirmar tu cuenta. Ábrelo, confirma y después entra aquí con tu contraseña.");
+  }
+  await guardarPerfil({ nombre, telefono, email });
+  return { id: data.user.id, email };
+}
+export async function entrarCliente(email, clave) {
+  const c = await cliente();
+  if (!c) { const u = { id: "demo", email }; localStorage.setItem(KD.usuario, JSON.stringify(u)); return u; }
+  const { data, error } = await c.auth.signInWithPassword({ email, password: clave });
+  if (error) throw new Error(/confirm/i.test(error.message) ? "Primero confirma tu cuenta con el email que te enviamos." : "Email o contraseña incorrectos.");
+  try {
+    const pend = JSON.parse(localStorage.getItem("acicalao_perfil_pendiente") || "null");
+    if (pend && pend.email === email && !(await miPerfil())) { await guardarPerfil(pend); localStorage.removeItem("acicalao_perfil_pendiente"); }
+  } catch {}
+  return { id: data.user.id, email: data.user.email };
+}
+export async function salirCliente() {
+  const c = await cliente();
+  if (!c) { localStorage.removeItem(KD.usuario); return; }
+  await c.auth.signOut();
+}
+export async function miPerfil() {
+  const u = await usuarioActual(); if (!u) return null;
+  const c = await cliente();
+  if (!c) return leer(KD.clientes).find(x => x.id === u.id) || null;
+  const { data } = await c.from("clientes").select("*").eq("id", u.id).maybeSingle();
+  return data;
+}
+export async function guardarPerfil({ nombre, telefono, email }) {
+  const u = await usuarioActual(); if (!u) throw new Error("Entra a tu cuenta primero.");
+  const row = { id: u.id, nombre, telefono: soloDigitos(telefono), email: email || u.email };
+  const c = await cliente();
+  if (!c) { const t = leer(KD.clientes).filter(x => x.id !== u.id); t.push(row); guardar(KD.clientes, t); return row; }
+  const { error } = await c.from("clientes").upsert(row);
+  if (error) throw new Error("No se pudo guardar tu perfil.");
+  return row;
+}
+export async function misMascotas() {
+  const u = await usuarioActual(); if (!u) return [];
+  const c = await cliente();
+  if (!c) return leer(KD.mascotas).filter(m => m.cliente_id === u.id);
+  const { data, error } = await c.from("mascotas").select("*").eq("cliente_id", u.id).order("creada_en");
+  if (error) throw error;
+  return data;
+}
+export async function guardarMascota(m) {
+  const u = await usuarioActual(); if (!u) throw new Error("Entra a tu cuenta primero.");
+  const campos = ["nombre", "raza", "tamano", "vac_rabia", "vac_dhpp", "vac_bordetella", "vac_lepto", "alertas", "notas"];
+  const row = { cliente_id: u.id };
+  for (const k of campos) row[k] = m[k] === "" ? null : m[k];
+  const c = await cliente();
+  if (!c) {
+    const t = leer(KD.mascotas);
+    if (m.id) { const i = t.findIndex(x => x.id === m.id); t[i] = { ...t[i], ...row }; }
+    else t.push({ id: uid(), creada_en: new Date().toISOString(), grooming_previo: false, ...row });
+    guardar(KD.mascotas, t); return;
+  }
+  const q = m.id ? c.from("mascotas").update(row).eq("id", m.id) : c.from("mascotas").insert(row);
+  const { error } = await q;
+  if (error) throw new Error("No se pudo guardar la mascota.");
+}
+export async function borrarMascota(id) {
+  const c = await cliente();
+  if (!c) { guardar(KD.mascotas, leer(KD.mascotas).filter(x => x.id !== id)); return; }
+  const { error } = await c.from("mascotas").delete().eq("id", id);
+  if (error) throw new Error("No se pudo quitar la mascota.");
+}
+export async function mascotasPorId(ids) {
+  if (!ids.length) return [];
+  const c = await cliente();
+  if (!c) return leer(KD.mascotas).filter(m => ids.includes(m.id));
+  const { data } = await c.from("mascotas").select("*").in("id", ids);
+  return data || [];
+}
+
 // ---------- admin ----------
+export async function esAdmin() {
+  const c = await cliente();
+  if (!c) return true;
+  const { data } = await c.rpc("es_admin");
+  return data === true;
+}
 export async function sesion() {
   const c = await cliente();
   if (!c) return { demo: true };

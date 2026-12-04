@@ -14,12 +14,81 @@
 <body>
 <main class="wrap">
   <div id="demo" class="demo oculto">Modo demo: las citas se guardan solo en este navegador. <a href="admin.html">Ver panel admin</a></div>
-  <p class="marca">Acicala'o</p>
-  <p class="sub">Grooming para perros · Saca tu cita en 2 minutos</p>
+  <div class="barraTop">
+    <p class="marca">Acicala'o</p>
+    <button class="chip" id="btnCuenta" type="button">Mi cuenta</button>
+  </div>
+  <p class="sub" id="saludo">Grooming para perros · Saca tu cita en 2 minutos</p>
+
+  <!-- Cuenta -->
+  <section id="cuenta" class="oculto">
+    <div id="acceso">
+      <div class="chips" id="modoAcceso">
+        <button type="button" class="chip on" data-modo="entrar">Entrar</button>
+        <button type="button" class="chip" data-modo="crear">Crear cuenta</button>
+      </div>
+      <div style="margin-top:14px">
+        <div id="camposCrear" class="oculto">
+          <label class="campo">Tu nombre<input id="cNombre" type="text" autocomplete="name"></label>
+          <label class="campo">Teléfono (WhatsApp)<input id="cTelefono" type="tel" autocomplete="tel" placeholder="787-000-0000"></label>
+        </div>
+        <label class="campo">Email<input id="cEmail" type="email" autocomplete="email"></label>
+        <label class="campo">Contraseña<input id="cClave" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></label>
+        <p id="eAcceso" class="error"></p>
+        <div class="acciones"><button class="btn" id="aAcceso" type="button">Entrar</button>
+          <button class="btn sec" data-ir="reserva" type="button">Volver</button></div>
+      </div>
+    </div>
+
+    <div id="perfil" class="oculto">
+      <h2>Mis datos</h2>
+      <label class="campo">Nombre<input id="pNombre" type="text" autocomplete="name"></label>
+      <label class="campo">Teléfono (WhatsApp)<input id="pTelefono" type="tel" autocomplete="tel"></label>
+      <p id="ePerfil" class="error"></p>
+      <button class="btn sec" id="aPerfil" type="button">Guardar mis datos</button>
+
+      <h2>Mis perros</h2>
+      <div id="listaMascotas"></div>
+      <button class="btn sec" id="nuevaMascota" type="button">+ Añadir un perro</button>
+
+      <div id="formMascota" class="nota oculto" style="margin-top:12px">
+        <h3 id="tituloMascota">Nuevo perro</h3>
+        <label class="campo" style="margin-top:10px">Nombre<input id="mNombre" type="text" autocomplete="off"></label>
+        <label class="campo">Raza (o mezcla)<input id="mRaza" type="text" autocomplete="off"></label>
+        <p style="margin:0 0 6px;font-size:13px;color:var(--suave)">Tamaño</p>
+        <div class="chips" id="mTamanos"></div>
+        <p style="margin:14px 0 6px;font-size:13px;color:var(--suave)">Vacunas: fecha en que vence cada una</p>
+        <label class="campo">Rabia<input id="mVacRabia" type="date"></label>
+        <label class="campo">Moquillo/parvo (DHPP)<input id="mVacDhpp" type="date"></label>
+        <label class="campo">Bordetella<input id="mVacBord" type="date"></label>
+        <label class="campo">Leptospirosis<input id="mVacLepto" type="date"></label>
+        <p style="margin:6px 0 6px;font-size:13px;color:var(--suave)">¿Algo que Isabel deba saber?</p>
+        <div class="chips" id="mAlertas"></div>
+        <label class="campo" style="margin-top:12px">Notas (salud, comportamiento)<textarea id="mNotas" rows="2"></textarea></label>
+        <p id="eMascota" class="error"></p>
+        <div class="acciones">
+          <button class="btn" id="aMascota" type="button">Guardar perro</button>
+          <button class="btn sec" id="cancelarMascota" type="button">Cancelar</button>
+          <button class="btn sec" id="borrarMascota" type="button" style="color:var(--error)">Quitar este perro</button>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button class="btn" data-ir="reserva" type="button">Sacar cita</button>
+        <button class="btn sec" id="salirCuenta" type="button">Salir de mi cuenta</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="reserva">
   <div class="pasos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
   <!-- Paso 1 -->
   <section id="p1">
+    <div id="paraQuienBox" class="oculto">
+      <h2>¿Para cuál de tus perros?</h2>
+      <div class="chips" id="paraQuien"></div>
+    </div>
     <h2>1 · Servicio</h2>
     <div id="servicios"></div>
     <div id="creativoPregunta" class="nota lila oculto">
@@ -57,13 +126,19 @@
   <!-- Paso 3 -->
   <section id="p3" class="oculto">
     <h2>3 · Tu perro y tú</h2>
-    <label class="campo">Nombre del perro<input id="mascota" type="text" autocomplete="off"></label>
-    <label class="campo">Raza (o mezcla)<input id="raza" type="text" autocomplete="off"></label>
-    <label class="campo">Tu nombre<input id="nombre" type="text" autocomplete="name"></label>
-    <label class="campo">Teléfono (WhatsApp)<input id="telefono" type="tel" autocomplete="tel" placeholder="787-000-0000"></label>
-    <label class="campo">Email (opcional)<input id="email" type="email" autocomplete="email"></label>
-    <label class="check"><input id="primera" type="checkbox"> Es la primera vez que vengo a Acicala'o</label>
-    <div class="nota">
+    <div id="perroGuardado" class="nota lila oculto"></div>
+    <div id="camposPerro">
+      <label class="campo">Nombre del perro<input id="mascota" type="text" autocomplete="off"></label>
+      <label class="campo">Raza (o mezcla)<input id="raza" type="text" autocomplete="off"></label>
+    </div>
+    <div id="camposDueno">
+      <label class="campo">Tu nombre<input id="nombre" type="text" autocomplete="name"></label>
+      <label class="campo">Teléfono (WhatsApp)<input id="telefono" type="tel" autocomplete="tel" placeholder="787-000-0000"></label>
+      <label class="campo">Email (opcional)<input id="email" type="email" autocomplete="email"></label>
+    </div>
+    <label class="check" id="primeraBox"><input id="primera" type="checkbox"> Es la primera vez que vengo a Acicala'o</label>
+    <div id="vacunasOk" class="nota oculto"></div>
+    <div class="nota" id="vacunasBox">
       <strong>Vacunas al día (obligatorio)</strong><br>
       Rabia, moquillo/parvo (DHPP), Bordetella y leptospirosis. Trae la evidencia el día de la cita.
       <label class="check"><input id="vacunas" type="checkbox"> Confirmo que mi perro tiene todas las vacunas al día</label>
@@ -106,7 +181,12 @@
       <a class="btn" id="waBtn" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
       <button class="btn sec" id="otra" type="button">Sacar otra cita</button>
     </div>
+    <div id="invitaCuenta" class="nota lila oculto">
+      <strong>¿Vienes otra vez?</strong> Crea tu cuenta y la próxima cita la sacas en segundos, con tu perro ya guardado.
+      <button class="btn sec" id="crearDesdeListo" type="button" style="margin-top:10px">Crear mi cuenta</button>
+    </div>
   </section>
+  </div>
 </main>
 <script type="module" src="app.js"></script>
 </body>

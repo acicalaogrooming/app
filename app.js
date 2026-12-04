@@ -1,12 +1,16 @@
 import { CONFIG } from "./config.js";
-import { DEMO, horasOcupadas, guardarLead, crearCita, aMin, aHora, hora12, fechaISO, soloDigitos } from "./store.js";
+import { DEMO, horasOcupadas, guardarLead, crearCita, aMin, aHora, hora12, fechaISO, soloDigitos,
+  usuarioActual, telBonito, registrarse, entrarCliente, salirCliente, miPerfil, guardarPerfil, misMascotas, guardarMascota, borrarMascota } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
 const TAMANOS = ["Pequeño", "Mediano", "Grande", "Gigante"];
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-const st = { servicio: null, tamano: null, extras: [], recurrente: null, fecha: null, hora: null, metodo: "ATH Móvil", paso: 1 };
+const st = { servicio: null, tamano: null, extras: [], recurrente: null, fecha: null, hora: null, metodo: "ATH Móvil", paso: 1,
+  usuario: null, perfil: null, mascotas: [], perro: null, editando: null };
+const ALERTAS = ["Nervioso", "Muerde", "Usa bozal", "Miedo al secador", "Piel sensible", "Senior", "Condición de salud"];
+const VACUNAS = [["vac_rabia", "Rabia"], ["vac_dhpp", "DHPP"], ["vac_bordetella", "Bordetella"], ["vac_lepto", "Leptospirosis"]];
 if (DEMO) $("demo").classList.remove("oculto");
 
 // ---------- origen del lead (UTM) ----------
@@ -45,7 +49,8 @@ function pintarServicios() {
     $("servicios").appendChild(b);
   }
   const creativo = st.servicio && CONFIG.servicios[st.servicio].soloRecurrentes;
-  $("creativoPregunta").classList.toggle("oculto", !creativo);
+  if (creativo && st.perro && st.perro.grooming_previo) st.recurrente = "si";
+  $("creativoPregunta").classList.toggle("oculto", !creativo || !!(st.perro && st.perro.grooming_previo));
   document.querySelectorAll("[data-rec]").forEach(b => b.classList.toggle("on", b.dataset.rec === st.recurrente));
   $("creativoNo").classList.toggle("oculto", st.recurrente !== "no");
   $("extrasBox").classList.toggle("oculto", st.servicio === "Uñas y oídos");
@@ -126,7 +131,7 @@ async function pintarHoras() {
 $("a2").onclick = () => {
   if (!st.fecha) return $("e2").textContent = "Escoge un día.";
   if (!st.hora) return $("e2").textContent = "Escoge una hora.";
-  $("e2").textContent = ""; ir(3);
+  $("e2").textContent = ""; prepararPaso3(); ir(3);
 };
 
 // ---------- paso 3 ----------
@@ -135,6 +140,7 @@ $("a3").onclick = async () => {
   if (!v("mascota")) return $("e3").textContent = "Escribe el nombre de tu perro.";
   if (!v("nombre")) return $("e3").textContent = "Escribe tu nombre.";
   if (soloDigitos(v("telefono")).length < 11) return $("e3").textContent = "Escribe un teléfono válido (10 dígitos).";
+  if (st.perro) { const ev = estadoVacunas(st.perro, st.fecha); if (ev.vencidas.length) return $("e3").textContent = `A ${st.perro.nombre} se le vence(n) ${ev.vencidas.join(", ")} antes de la cita. Actualiza la fecha en Mi cuenta → Mis perros cuando lo vacunes.`; }
   if (!$("vacunas").checked) return $("e3").textContent = "Para atender a tu perro, necesita las vacunas al día.";
   $("e3").textContent = "";
   guardarLead({ nombre: v("nombre"), telefono: v("telefono"), ...origen }).catch(() => {});
@@ -180,6 +186,7 @@ $("a4").onclick = async () => {
       deposito_monto: s.deposito, deposito_metodo: s.deposito ? st.metodo : null,
       estado: s.deposito ? "pendiente_deposito" : "confirmada",
       origen: origen.origen, campana: origen.campana, anuncio: origen.anuncio,
+      mascota_id: st.perro ? st.perro.id : null,
     });
     listo(s);
   } catch (e) {
@@ -212,6 +219,7 @@ function listo(s) {
   const msg = encodeURIComponent(`Hola, acabo de sacar cita para ${perro} el ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}`);
   const wa = $("waBtn");
   if (CONFIG.whatsappNegocio) wa.href = `https://wa.me/${CONFIG.whatsappNegocio}?text=${msg}`; else wa.classList.add("oculto");
+  $("invitaCuenta").classList.toggle("oculto", !!st.usuario);
   ir(5);
 }
 const fin = (t) => t.endsWith(".") ? t : t + ".";
@@ -230,5 +238,199 @@ function ir(n) {
 }
 document.querySelectorAll("[data-atras]").forEach(b => b.onclick = () => ir(Number(b.dataset.atras)));
 
-pintarServicios(); pintarTamanos(); ir(1);
+pintarServicios(); pintarTamanos(); ir(1); cargarCuenta().then(() => { if (location.hash === "#cuenta") { vista("cuenta"); pintarCuenta(); } });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ================= Cuenta y mis perros =================
+function vista(n) {
+  $("cuenta").classList.toggle("oculto", n !== "cuenta");
+  $("reserva").classList.toggle("oculto", n !== "reserva");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => vista(b.dataset.ir));
+$("btnCuenta").onclick = () => { vista("cuenta"); pintarCuenta(); };
+
+function estadoVacunas(m, fecha) {
+  const r = { vencidas: [], faltan: [] };
+  for (const [k, nom] of VACUNAS) {
+    if (!m[k]) r.faltan.push(nom);
+    else if (m[k] < fecha) r.vencidas.push(nom);
+  }
+  return r;
+}
+
+async function cargarCuenta() {
+  try {
+    st.usuario = await usuarioActual();
+    if (st.usuario) { st.perfil = await miPerfil(); st.mascotas = await misMascotas(); refrescarPerro(); }
+    else { st.perfil = null; st.mascotas = []; }
+  } catch { st.usuario = null; st.mascotas = []; }
+  $("btnCuenta").textContent = st.usuario ? "Mi cuenta" : "Entrar";
+  $("saludo").textContent = st.perfil ? `¡Hola, ${st.perfil.nombre.split(" ")[0]}! Saca tu cita en segundos` : "Grooming para perros · Saca tu cita en 2 minutos";
+  pintarParaQuien(); pintarCuenta();
+}
+
+function pintarParaQuien() {
+  const box = $("paraQuienBox"), cont = $("paraQuien");
+  box.classList.toggle("oculto", !st.mascotas.length);
+  cont.innerHTML = "";
+  for (const m of [...st.mascotas, null]) {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "chip" + (st.perro === m && (m || st.perroOtro) ? " on" : "");
+    b.textContent = m ? m.nombre : "Otro perro";
+    b.onclick = () => {
+      st.perro = m; st.perroOtro = !m; st.hora = null;
+      if (!m) { $("mascota").value = ""; $("raza").value = ""; $("notas").value = ""; }
+      if (m) st.tamano = m.tamano;
+      st.recurrente = null; pintarParaQuien(); pintarServicios(); pintarTamanos();
+    };
+    cont.appendChild(b);
+  }
+}
+
+function prepararPaso3() {
+  const p = st.perro;
+  $("camposPerro").classList.toggle("oculto", !!p);
+  $("perroGuardado").classList.toggle("oculto", !p);
+  if (p) {
+    $("mascota").value = p.nombre; $("raza").value = p.raza || "";
+    $("perroGuardado").textContent = `Cita para ${p.nombre}${p.raza ? " (" + p.raza + ")" : ""} · ${p.tamano}`;
+    const alertas = (p.alertas || []).join(", ");
+    $("notas").value = [alertas, p.notas].filter(Boolean).join(". ");
+  }
+  if (st.perfil) {
+    if (!$("nombre").value) $("nombre").value = st.perfil.nombre;
+    if (!$("telefono").value) $("telefono").value = telBonito(st.perfil.telefono);
+    if (!$("email").value) $("email").value = st.perfil.email || "";
+    $("primeraBox").classList.add("oculto"); $("primera").checked = false;
+  }
+  const okBox = $("vacunasOk"), manual = $("vacunasBox");
+  if (p) {
+    const ev = estadoVacunas(p, st.fecha);
+    if (!ev.vencidas.length && !ev.faltan.length) {
+      okBox.innerHTML = ""; okBox.append(Object.assign(document.createElement("strong"), { textContent: "Vacunas al día ✓ " }),
+        document.createTextNode("Trae la evidencia el día de la cita."));
+      okBox.classList.remove("oculto"); manual.classList.add("oculto"); $("vacunas").checked = true; return;
+    }
+    if (ev.vencidas.length) {
+      okBox.textContent = `Ojo: ${ev.vencidas.join(", ")} vence(n) antes de la cita. Actualízalas en Mi cuenta para poder reservar.`;
+      okBox.classList.remove("oculto"); manual.classList.add("oculto"); $("vacunas").checked = false; return;
+    }
+  }
+  okBox.classList.add("oculto"); manual.classList.remove("oculto");
+}
+
+// ---- acceso ----
+let modo = "entrar";
+document.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => {
+  modo = b.dataset.modo;
+  document.querySelectorAll("[data-modo]").forEach(x => x.classList.toggle("on", x === b));
+  $("camposCrear").classList.toggle("oculto", modo !== "crear");
+  $("aAcceso").textContent = modo === "crear" ? "Crear mi cuenta" : "Entrar";
+  $("cClave").autocomplete = modo === "crear" ? "new-password" : "current-password";
+  $("eAcceso").textContent = "";
+});
+$("aAcceso").onclick = async () => {
+  const email = $("cEmail").value.trim(), clave = $("cClave").value;
+  const e = $("eAcceso"); e.textContent = "";
+  if (!/^\S+@\S+\.\S+$/.test(email)) return e.textContent = "Escribe un email válido.";
+  if (clave.length < 8) return e.textContent = "La contraseña debe tener por lo menos 8 caracteres.";
+  const btn = $("aAcceso"); btn.disabled = true;
+  try {
+    if (modo === "crear") {
+      const nombre = $("cNombre").value.trim(), telefono = $("cTelefono").value.trim();
+      if (!nombre) throw new Error("Escribe tu nombre.");
+      if (soloDigitos(telefono).length < 11) throw new Error("Escribe un teléfono válido (10 dígitos).");
+      await registrarse({ email, clave, nombre, telefono });
+    } else await entrarCliente(email, clave);
+    $("cClave").value = "";
+    await cargarCuenta();
+    if (!st.mascotas.length) abrirFormMascota(null);
+  } catch (err) { e.textContent = err.message; }
+  finally { btn.disabled = false; }
+};
+$("crearDesdeListo").onclick = () => {
+  $("cNombre").value = $("nombre").value; $("cTelefono").value = $("telefono").value; $("cEmail").value = $("email").value;
+  document.querySelector('[data-modo="crear"]').click(); vista("cuenta"); pintarCuenta();
+};
+$("salirCuenta").onclick = async () => { await salirCliente(); st.perro = null; await cargarCuenta(); vista("reserva"); };
+
+function pintarCuenta() {
+  const dentro = !!st.usuario;
+  $("acceso").classList.toggle("oculto", dentro);
+  $("perfil").classList.toggle("oculto", !dentro);
+  if (!dentro) return;
+  if (st.perfil) { $("pNombre").value = st.perfil.nombre; $("pTelefono").value = telBonito(st.perfil.telefono); }
+  const cont = $("listaMascotas"); cont.innerHTML = "";
+  if (!st.mascotas.length) cont.innerHTML = `<p class="vacio">Todavía no has añadido a tu perro.</p>`;
+  const hoy = fechaISO(new Date());
+  for (const m of st.mascotas) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "card";
+    b.innerHTML = `<div class="fila"><h3></h3><small class="t"></small></div><div class="vacs"></div><small class="al"></small>`;
+    b.querySelector("h3").textContent = m.nombre;
+    b.querySelector(".t").textContent = [m.raza, m.tamano].filter(Boolean).join(" · ");
+    const vacs = b.querySelector(".vacs");
+    for (const [k, nom] of VACUNAS) {
+      const s = document.createElement("span");
+      s.className = "vac " + (!m[k] ? "falta" : m[k] < hoy ? "mal" : "ok");
+      s.textContent = nom + (!m[k] ? ": falta" : m[k] < hoy ? ": vencida" : " ✓");
+      vacs.appendChild(s);
+    }
+    b.querySelector(".al").textContent = (m.alertas || []).join(" · ");
+    b.onclick = () => abrirFormMascota(m);
+    cont.appendChild(b);
+  }
+}
+$("aPerfil").onclick = async () => {
+  const e = $("ePerfil"); e.textContent = "";
+  if (!$("pNombre").value.trim()) return e.textContent = "Escribe tu nombre.";
+  if (soloDigitos($("pTelefono").value).length < 11) return e.textContent = "Escribe un teléfono válido (10 dígitos).";
+  try { st.perfil = await guardarPerfil({ nombre: $("pNombre").value.trim(), telefono: $("pTelefono").value.trim(), email: st.perfil?.email }); e.style.color = "var(--ok)"; e.textContent = "Guardado."; }
+  catch (err) { e.style.color = ""; e.textContent = err.message; }
+};
+
+// ---- formulario de mascota ----
+const mf = { tamano: null, alertas: [] };
+function pintarChipsMascota() {
+  pintarChips($("mTamanos"), TAMANOS, v => mf.tamano === v, v => { mf.tamano = v; pintarChipsMascota(); });
+  pintarChips($("mAlertas"), ALERTAS, v => mf.alertas.includes(v), v => {
+    mf.alertas = mf.alertas.includes(v) ? mf.alertas.filter(x => x !== v) : [...mf.alertas, v]; pintarChipsMascota();
+  });
+}
+function abrirFormMascota(m) {
+  st.editando = m;
+  $("tituloMascota").textContent = m ? `Editar a ${m.nombre}` : "Nuevo perro";
+  $("mNombre").value = m?.nombre || ""; $("mRaza").value = m?.raza || ""; $("mNotas").value = m?.notas || "";
+  $("mVacRabia").value = m?.vac_rabia || ""; $("mVacDhpp").value = m?.vac_dhpp || "";
+  $("mVacBord").value = m?.vac_bordetella || ""; $("mVacLepto").value = m?.vac_lepto || "";
+  mf.tamano = m?.tamano || null; mf.alertas = [...(m?.alertas || [])];
+  $("borrarMascota").classList.toggle("oculto", !m); $("borrarMascota").textContent = "Quitar este perro"; delete $("borrarMascota").dataset.seguro;
+  $("eMascota").textContent = ""; pintarChipsMascota();
+  $("formMascota").classList.remove("oculto"); $("formMascota").scrollIntoView({ behavior: "smooth" });
+}
+$("nuevaMascota").onclick = () => abrirFormMascota(null);
+$("cancelarMascota").onclick = () => $("formMascota").classList.add("oculto");
+$("aMascota").onclick = async () => {
+  const e = $("eMascota"); e.textContent = "";
+  if (!$("mNombre").value.trim()) return e.textContent = "Escribe el nombre de tu perro.";
+  if (!mf.tamano) return e.textContent = "Escoge el tamaño.";
+  try {
+    await guardarMascota({ id: st.editando?.id, nombre: $("mNombre").value.trim(), raza: $("mRaza").value.trim(), tamano: mf.tamano,
+      vac_rabia: $("mVacRabia").value, vac_dhpp: $("mVacDhpp").value, vac_bordetella: $("mVacBord").value, vac_lepto: $("mVacLepto").value,
+      alertas: mf.alertas, notas: $("mNotas").value.trim() });
+    $("formMascota").classList.add("oculto");
+    st.mascotas = await misMascotas(); refrescarPerro(); pintarCuenta(); pintarParaQuien();
+  } catch (err) { e.textContent = err.message; }
+};
+$("borrarMascota").onclick = async () => {
+  const b = $("borrarMascota");
+  if (!b.dataset.seguro) { b.dataset.seguro = "1"; b.textContent = "Toca otra vez para quitarlo"; return; }
+  try { await borrarMascota(st.editando.id); if (st.perro && st.perro.id === st.editando.id) st.perro = null;
+    $("formMascota").classList.add("oculto"); st.mascotas = await misMascotas(); pintarCuenta(); pintarParaQuien(); }
+  catch (err) { $("eMascota").textContent = err.message; }
+};
+
+function refrescarPerro() {
+  if (st.perro) st.perro = st.mascotas.find(m => m.id === st.perro.id) || null;
+  if (st.paso === 3) prepararPaso3();
+}

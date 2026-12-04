@@ -41,3 +41,6 @@ textarea{resize:vertical}
 .demo{background:#FFF4D6;color:#6B4E00;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 .vacio{color:var(--suave);font-size:14px}
 .oculto{display:none!important}
+.barraTop{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.vac{font-size:12px;padding:2px 8px;border-radius:99px;display:inline-block;margin:2px 4px 0 0}
+.vac.ok{background:#E3F4EA;color:var(--ok)}.vac.mal{background:#FDECEA;color:var(--error)}.vac.falta{background:#FFF4D6;color:#6B4E00}

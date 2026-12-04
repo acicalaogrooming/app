@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { DEMO, sesion, entrar, salir, listarCitas, listarLeads, cambiarEstado, alCambiarCitas, guardarSuscripcionPush, hora12, fechaISO } from "./store.js";
+import { DEMO, sesion, entrar, salir, listarCitas, listarLeads, cambiarEstado, alCambiarCitas, guardarSuscripcionPush, hora12, fechaISO, esAdmin, mascotasPorId, telBonito } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -13,6 +13,11 @@ function inicioSemana() { const d = sumarDias(0); const dow = d.getDay(); d.setD
 async function arrancar() {
   const s = await sesion();
   if (!s) { $("login").classList.remove("oculto"); return; }
+  if (!(await esAdmin())) {
+    $("login").classList.remove("oculto");
+    $("lerror").textContent = "Esta cuenta es de cliente y no tiene acceso al panel.";
+    await salir(); return;
+  }
   $("login").classList.add("oculto"); $("panel").classList.remove("oculto");
   $("kMeta").textContent = `de ${CONFIG.metaSemanal} citas`;
   await refrescar();
@@ -44,7 +49,9 @@ async function refrescar() {
     listarCitas(desde, hasta),
     listarLeads(sumarDias(-30).toISOString()),
   ]);
-  cache = { citas, leads };
+  const ids = [...new Set(citas.map(c => c.mascota_id).filter(Boolean))];
+  const mascotas = await mascotasPorId(ids).catch(() => []);
+  cache = { citas, leads, mascotas: Object.fromEntries(mascotas.map(m => [m.id, m])) };
   pintarKpis(); pintarAgenda(); pintarOrigenes();
 }
 
@@ -84,8 +91,17 @@ function tarjeta(c) {
   const e = el.querySelector(".estado"); e.textContent = ESTADOS[c.estado] || c.estado; e.classList.add("e-" + c.estado);
   el.querySelector(".perro").textContent = `${c.mascota_nombre}${c.raza ? " (" + c.raza + ")" : ""} · ${c.tamano}${c.primera_vez ? " · Primera vez" : ""}`;
   el.querySelector(".serv").textContent = c.servicio + (c.extras && c.extras.length ? " + " + c.extras.join(", ") : "") + (c.deposito_monto ? ` · Depósito $${c.deposito_monto} (${c.deposito_metodo})` : "");
-  el.querySelector(".dueno").textContent = `${c.dueno_nombre} · ${c.telefono}`;
+  el.querySelector(".dueno").textContent = `${c.dueno_nombre} · ${telBonito(c.telefono)}`;
   el.querySelector(".notas").textContent = c.notas ? "Notas: " + c.notas : "";
+  const m = c.mascota_id && cache.mascotas[c.mascota_id];
+  if (m) {
+    const info = document.createElement("small");
+    const vac = [["vac_rabia","Rabia"],["vac_dhpp","DHPP"],["vac_bordetella","Bordetella"],["vac_lepto","Lepto"]]
+      .map(([k, n]) => !m[k] ? n + " ?" : m[k] < c.fecha ? n + " vencida" : null).filter(Boolean);
+    info.textContent = "Cliente con cuenta · Vacunas: " + (vac.length ? vac.join(", ") : "al día") + ((m.alertas || []).length ? " · Alertas: " + m.alertas.join(", ") : "");
+    if (vac.length || (m.alertas || []).length) info.style.color = "var(--error)";
+    el.querySelector(".org").before(info);
+  }
   el.querySelector(".org").textContent = "Vino de: " + [c.origen, c.campana, c.anuncio].filter(Boolean).join(" / ");
   const btns = el.querySelector(".btns");
   const wa = document.createElement("a"); wa.className = "chip"; wa.textContent = "WhatsApp"; wa.target = "_blank"; wa.rel = "noopener";
