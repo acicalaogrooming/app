@@ -7,8 +7,8 @@ self.addEventListener("push", (event) => {
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   event.waitUntil(self.registration.showNotification(data.title || "Cita nueva · Acicala'o", {
     body: data.body || "Alguien acaba de sacar una cita.",
-    icon: "icons/icon-192.png",
-    badge: "icons/icon-192.png",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
     data: { url: data.url || "admin.html" },
     tag: data.tag || "cita",
     renotify: true,
