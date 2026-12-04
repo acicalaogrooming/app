@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { PELAJES, RAZAS, sugerirPorRaza } from "./pelajes.js";
 import { DEMO, horasOcupadas, guardarLead, crearCita, aMin, aHora, hora12, fechaISO, soloDigitos,
   usuarioActual, telBonito, registrarse, entrarCliente, salirCliente, miPerfil, guardarPerfil, misMascotas, guardarMascota, borrarMascota } from "./store.js";
 
@@ -7,7 +8,7 @@ const TAMANOS = ["Pequeño", "Mediano", "Grande", "Gigante"];
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-const st = { servicio: null, tamano: null, extras: [], recurrente: null, fecha: null, hora: null, metodo: "ATH Móvil", paso: 1,
+const st = { pelaje: null, servicio: null, tamano: null, extras: [], recurrente: null, fecha: null, hora: null, metodo: "ATH Móvil", paso: 1,
   usuario: null, perfil: null, mascotas: [], perro: null, editando: null };
 const ALERTAS = ["Nervioso", "Muerde", "Usa bozal", "Miedo al secador", "Piel sensible", "Senior", "Condición de salud"];
 const VACUNAS = [["vac_rabia", "Rabia"], ["vac_dhpp", "DHPP"], ["vac_bordetella", "Bordetella"], ["vac_lepto", "Leptospirosis"]];
@@ -74,11 +75,37 @@ function pintarTamanos() {
   });
 }
 
+// ---------- raza y pelaje ----------
+$("listaRazas").innerHTML = Object.keys(RAZAS).sort((a, b) => a.localeCompare(b, "es")).map(r => `<option value="${r}"></option>`).join("");
+function pintarPelajes() {
+  const cont = $("pelajes"); cont.innerHTML = "";
+  for (const p of PELAJES) {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "pelaje" + (st.pelaje === p.id ? " on" : "");
+    b.innerHTML = p.icono + `<span><b></b><small class="d"></small><small class="e"></small></span>`;
+    b.querySelector("b").textContent = p.nombre;
+    b.querySelector(".d").textContent = p.desc;
+    b.querySelector(".e").textContent = "Ej.: " + p.ejemplos;
+    b.onclick = () => { st.pelaje = p.id; pintarPelajes(); $("e1").textContent = ""; };
+    cont.appendChild(b);
+  }
+}
+$("razaBusca").addEventListener("input", () => {
+  const s = sugerirPorRaza($("razaBusca").value);
+  if (s) {
+    st.pelaje = s.pelaje; if (!st.tamano) { st.tamano = s.tamano; st.hora = null; pintarTamanos(); }
+    $("razaSugerida").textContent = `${s.raza}: pelaje ${s.pelaje.toLowerCase()}, normalmente ${s.tamano.toLowerCase()}. Puedes cambiarlo si tu perro es distinto.`;
+    pintarPelajes();
+  } else $("razaSugerida").textContent = "";
+});
+
 $("a1").onclick = () => {
   if (!st.servicio) return $("e1").textContent = "Escoge un servicio.";
   if (CONFIG.servicios[st.servicio].soloRecurrentes && st.recurrente !== "si")
     return $("e1").textContent = st.recurrente === "no" ? "El Grooming Creativo es solo para perros que ya tuvieron un grooming regular aquí." : "Dinos si tu perro ya tuvo un grooming regular con nosotros.";
   if (!st.tamano) return $("e1").textContent = "Escoge el tamaño de tu perro.";
+  if (!st.pelaje) return $("e1").textContent = "Escoge el tipo de pelaje (o \"No estoy seguro\").";
+  if (!st.perro && $("razaBusca").value.trim() && !$("raza").value) $("raza").value = $("razaBusca").value.trim();
   ir(2); pintarDias();
 };
 
@@ -155,6 +182,7 @@ function pintarResumen() {
   const filas = [
     ["Servicio", st.servicio + (st.extras.length ? " + " + st.extras.join(", ") : "")],
     ["Perro", `${$("mascota").value.trim()} · ${st.tamano}`],
+    ["Pelaje", st.pelaje],
     ["Día", `${DIAS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`],
     ["Llegada", hora12(st.hora)],
     ["Depósito", s.deposito ? `$${s.deposito}` : "No hace falta"],
@@ -190,7 +218,7 @@ $("a4").onclick = async () => {
       deposito_monto: s.deposito, deposito_metodo: s.deposito ? st.metodo : null,
       estado: s.deposito ? "pendiente_deposito" : "confirmada",
       origen: origen.origen, campana: origen.campana, anuncio: origen.anuncio,
-      mascota_id: st.perro ? st.perro.id : null,
+      mascota_id: st.perro ? st.perro.id : null, pelaje: st.pelaje,
     });
     listo(s);
   } catch (e) {
@@ -250,7 +278,7 @@ function ir(n) {
 }
 document.querySelectorAll("[data-atras]").forEach(b => b.onclick = () => ir(Number(b.dataset.atras)));
 
-pintarServicios(); pintarTamanos(); ir(1); cargarCuenta().then(() => { if (location.hash === "#cuenta") { vista("cuenta"); pintarCuenta(); } });
+pintarServicios(); pintarTamanos(); pintarPelajes(); ir(1); cargarCuenta().then(() => { if (location.hash === "#cuenta") { vista("cuenta"); pintarCuenta(); } });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // ================= Cuenta y mis perros =================
@@ -293,7 +321,8 @@ function pintarParaQuien() {
     b.onclick = () => {
       st.perro = m; st.perroOtro = !m; st.hora = null;
       if (!m) { $("mascota").value = ""; $("raza").value = ""; $("notas").value = ""; }
-      if (m) st.tamano = m.tamano;
+      if (m) { st.tamano = m.tamano; if (m.pelaje) st.pelaje = m.pelaje; $("razaBusca").value = m.raza || ""; }
+      pintarPelajes();
       st.recurrente = null; pintarParaQuien(); pintarServicios(); pintarTamanos();
     };
     cont.appendChild(b);
@@ -380,7 +409,7 @@ function pintarCuenta() {
     const b = document.createElement("button"); b.type = "button"; b.className = "card";
     b.innerHTML = `<div class="fila"><h3></h3><small class="t"></small></div><div class="vacs"></div><small class="al"></small>`;
     b.querySelector("h3").textContent = m.nombre;
-    b.querySelector(".t").textContent = [m.raza, m.tamano].filter(Boolean).join(" · ");
+    b.querySelector(".t").textContent = [m.raza, m.tamano, m.pelaje].filter(Boolean).join(" · ");
     const vacs = b.querySelector(".vacs");
     for (const [k, nom] of VACUNAS) {
       const s = document.createElement("span");
@@ -402,8 +431,9 @@ $("aPerfil").onclick = async () => {
 };
 
 // ---- formulario de mascota ----
-const mf = { tamano: null, alertas: [] };
+const mf = { tamano: null, alertas: [], pelaje: null };
 function pintarChipsMascota() {
+  pintarChips($("mPelajes"), PELAJES.map(p => p.id), v => mf.pelaje === v, v => { mf.pelaje = v; pintarChipsMascota(); });
   pintarChips($("mTamanos"), TAMANOS, v => mf.tamano === v, v => { mf.tamano = v; pintarChipsMascota(); });
   pintarChips($("mAlertas"), ALERTAS, v => mf.alertas.includes(v), v => {
     mf.alertas = mf.alertas.includes(v) ? mf.alertas.filter(x => x !== v) : [...mf.alertas, v]; pintarChipsMascota();
@@ -415,19 +445,23 @@ function abrirFormMascota(m) {
   $("mNombre").value = m?.nombre || ""; $("mRaza").value = m?.raza || ""; $("mNotas").value = m?.notas || "";
   $("mVacRabia").value = m?.vac_rabia || ""; $("mVacDhpp").value = m?.vac_dhpp || "";
   $("mVacBord").value = m?.vac_bordetella || ""; $("mVacLepto").value = m?.vac_lepto || "";
-  mf.tamano = m?.tamano || null; mf.alertas = [...(m?.alertas || [])];
+  mf.tamano = m?.tamano || null; mf.alertas = [...(m?.alertas || [])]; mf.pelaje = m?.pelaje || null;
   $("borrarMascota").classList.toggle("oculto", !m); $("borrarMascota").textContent = "Quitar este perro"; delete $("borrarMascota").dataset.seguro;
   $("eMascota").textContent = ""; pintarChipsMascota();
   $("formMascota").classList.remove("oculto"); $("formMascota").scrollIntoView({ behavior: "smooth" });
 }
 $("nuevaMascota").onclick = () => abrirFormMascota(null);
+$("mRaza").addEventListener("input", () => {
+  const s = sugerirPorRaza($("mRaza").value);
+  if (s) { mf.pelaje = s.pelaje; if (!mf.tamano) mf.tamano = s.tamano; pintarChipsMascota(); }
+});
 $("cancelarMascota").onclick = () => $("formMascota").classList.add("oculto");
 $("aMascota").onclick = async () => {
   const e = $("eMascota"); e.textContent = "";
   if (!$("mNombre").value.trim()) return e.textContent = "Escribe el nombre de tu perro.";
   if (!mf.tamano) return e.textContent = "Escoge el tamaño.";
   try {
-    await guardarMascota({ id: st.editando?.id, nombre: $("mNombre").value.trim(), raza: $("mRaza").value.trim(), tamano: mf.tamano,
+    await guardarMascota({ id: st.editando?.id, nombre: $("mNombre").value.trim(), raza: $("mRaza").value.trim(), tamano: mf.tamano, pelaje: mf.pelaje,
       vac_rabia: $("mVacRabia").value, vac_dhpp: $("mVacDhpp").value, vac_bordetella: $("mVacBord").value, vac_lepto: $("mVacLepto").value,
       alertas: mf.alertas, notas: $("mNotas").value.trim() });
     $("formMascota").classList.add("oculto");

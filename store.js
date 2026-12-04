@@ -153,7 +153,7 @@ export async function misMascotas() {
 }
 export async function guardarMascota(m) {
   const u = await usuarioActual(); if (!u) throw new Error("Entra a tu cuenta primero.");
-  const campos = ["nombre", "raza", "tamano", "vac_rabia", "vac_dhpp", "vac_bordetella", "vac_lepto", "alertas", "notas"];
+  const campos = ["nombre", "raza", "tamano", "pelaje", "vac_rabia", "vac_dhpp", "vac_bordetella", "vac_lepto", "alertas", "notas"];
   const row = { cliente_id: u.id };
   for (const k of campos) row[k] = m[k] === "" ? null : m[k];
   const c = await cliente();

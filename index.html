@@ -54,7 +54,9 @@
       <div id="formMascota" class="nota oculto" style="margin-top:12px">
         <h3 id="tituloMascota">Nuevo perro</h3>
         <label class="campo" style="margin-top:10px">Nombre<input id="mNombre" type="text" autocomplete="off"></label>
-        <label class="campo">Raza (o mezcla)<input id="mRaza" type="text" autocomplete="off"></label>
+        <label class="campo">Raza (o mezcla)<input id="mRaza" type="text" list="listaRazas" autocomplete="off"></label>
+        <p style="margin:0 0 6px;font-size:13px;color:var(--suave)">Tipo de pelaje</p>
+        <div class="chips" id="mPelajes" style="margin-bottom:12px"></div>
         <p style="margin:0 0 6px;font-size:13px;color:var(--suave)">Tamaño</p>
         <div class="chips" id="mTamanos"></div>
         <p style="margin:14px 0 6px;font-size:13px;color:var(--suave)">Vacunas: fecha en que vence cada una</p>
@@ -99,8 +101,14 @@
       </div>
       <p id="creativoNo" class="oculto" style="margin:10px 0 0">El Grooming Creativo es para perros que ya conocemos, así evaluamos el pelaje primero. Empieza con un Grooming Completo y la próxima vez lo pintamos.</p>
     </div>
+    <h2>Raza</h2>
+    <input id="razaBusca" type="text" list="listaRazas" autocomplete="off" placeholder="Escribe la raza (ej. Shih Tzu, Sato, Golden)">
+    <datalist id="listaRazas"></datalist>
+    <p id="razaSugerida" class="vacio" style="margin:6px 0 0;font-size:13px"></p>
     <h2>Tamaño</h2>
     <div class="chips" id="tamanos"></div>
+    <h2>Tipo de pelaje</h2>
+    <div class="pelajes" id="pelajes"></div>
     <div id="extrasBox">
       <h2>Extras (opcional)</h2>
       <div class="chips" id="extras"></div>

@@ -89,7 +89,7 @@ function tarjeta(c) {
     <div class="btns"></div>`;
   el.querySelector(".hora").textContent = `${DIAS[f.getDay()]} ${f.getDate()} · ${hora12(c.hora_inicio)} – ${hora12(fin)}`;
   const e = el.querySelector(".estado"); e.textContent = ESTADOS[c.estado] || c.estado; e.classList.add("e-" + c.estado);
-  el.querySelector(".perro").textContent = `${c.mascota_nombre}${c.raza ? " (" + c.raza + ")" : ""} · ${c.tamano}${c.primera_vez ? " · Primera vez" : ""}`;
+  el.querySelector(".perro").textContent = `${c.mascota_nombre}${c.raza ? " (" + c.raza + ")" : ""} · ${c.tamano}${c.pelaje ? " · Pelaje " + c.pelaje.toLowerCase() : ""}${c.primera_vez ? " · Primera vez" : ""}`;
   el.querySelector(".serv").textContent = c.servicio + (c.extras && c.extras.length ? " + " + c.extras.join(", ") : "") + (c.deposito_monto ? ` · Depósito $${c.deposito_monto} (${c.deposito_metodo})` : "");
   el.querySelector(".dueno").textContent = `${c.dueno_nombre} · ${telBonito(c.telefono)}`;
   el.querySelector(".notas").textContent = c.notas ? "Notas: " + c.notas : "";
