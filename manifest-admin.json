@@ -1,0 +1,16 @@
+{
+  "name": "Acicala'o Admin",
+  "short_name": "Acicala'o Admin",
+  "description": "Agenda y avisos de citas de Acicala'o Grooming",
+  "id": "acicalao-admin",
+  "start_url": "admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF7FF",
+  "theme_color": "#4D337B",
+  "lang": "es",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

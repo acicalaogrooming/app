@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin · Acicala'o</title>
+<meta name="theme-color" content="#4D337B">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest-admin.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.kpi{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:24px;line-height:1.1}.kpi span{font-size:12px;color:var(--suave)}
+.barra{height:8px;background:var(--borde);border-radius:9px;margin-top:6px;overflow:hidden}.barra i{display:block;height:100%;background:var(--rosa)}
+.cita{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.cita .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cita .hora{font-weight:800;font-size:15px}
+.cita small{color:var(--suave);display:block}
+.estado{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.e-pendiente_deposito{background:#FFF4D6;color:#6B4E00}.e-confirmada{background:#E3F4EA;color:var(--ok)}.e-completada{background:var(--lila);color:var(--morado)}.e-cancelada{background:#FDECEA;color:var(--error)}
+.cita .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cita .btns .chip{min-height:38px;font-size:13px}
+.barraTop{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.orig{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--borde)}
+.orig td,.orig th{padding:8px 12px;text-align:left;border-bottom:1px solid var(--borde)}.orig th{font-size:12px;color:var(--suave);font-weight:700}
+.toast{position:sticky;top:8px;z-index:5;background:var(--morado);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;margin-bottom:10px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="demo" class="demo oculto">Modo demo: ves las citas guardadas en este navegador.</div>
+  <div id="toast" class="toast oculto"></div>
+
+  <section id="login" class="oculto">
+    <p class="marca">Acicala'o</p>
+    <p class="sub">Panel de administración</p>
+    <label class="campo">Email<input id="lemail" type="email" autocomplete="username"></label>
+    <label class="campo">Contraseña<input id="lclave" type="password" autocomplete="current-password"></label>
+    <p id="lerror" class="error"></p>
+    <div class="acciones"><button class="btn" id="lbtn" type="button">Entrar</button></div>
+  </section>
+
+  <section id="panel" class="oculto">
+    <div class="barraTop">
+      <p class="marca" style="font-size:28px">Acicala'o · Admin</p>
+      <button class="chip" id="salir" type="button">Salir</button>
+    </div>
+
+    <div class="nota lila" id="pushBox">
+      <strong>Notificaciones en este celular</strong>
+      <p id="pushTexto" style="margin:4px 0 8px;font-size:14px">Actívalas para que te avise cada vez que alguien saque cita.</p>
+      <button class="btn sec" id="pushBtn" type="button">Activar notificaciones</button>
+    </div>
+
+    <h2>Esta semana</h2>
+    <div class="kpis">
+      <div class="kpi"><b id="kCitas">0</b><span id="kMeta">de 15 citas</span><div class="barra"><i id="kBarra" style="width:0"></i></div></div>
+      <div class="kpi"><b id="kLeads">0</b><span>leads nuevos</span></div>
+      <div class="kpi"><b id="kConv">0%</b><span>leads que sacaron cita</span></div>
+    </div>
+
+    <h2>Agenda</h2>
+    <div class="chips" id="vista">
+      <button class="chip on" data-v="hoy" type="button">Hoy</button>
+      <button class="chip" data-v="manana" type="button">Mañana</button>
+      <button class="chip" data-v="semana" type="button">Próximos 7 días</button>
+      <button class="chip" data-v="pend" type="button">Depósito pendiente</button>
+    </div>
+    <div id="agenda" style="margin-top:12px"></div>
+
+    <h2>¿De dónde vienen las citas? (últimos 30 días)</h2>
+    <table class="orig"><thead><tr><th>Origen</th><th>Leads</th><th>Citas</th></tr></thead><tbody id="origenes"></tbody></table>
+  </section>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

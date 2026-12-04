@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Saca tu cita · Acicala'o Grooming</title>
+<meta name="description" content="Reserva el grooming de tu perro en Acicala'o Grooming.">
+<meta name="theme-color" content="#4D337B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <div id="demo" class="demo oculto">Modo demo: las citas se guardan solo en este navegador. <a href="admin.html">Ver panel admin</a></div>
+  <p class="marca">Acicala'o</p>
+  <p class="sub">Grooming para perros · Saca tu cita en 2 minutos</p>
+  <div class="pasos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <!-- Paso 1 -->
+  <section id="p1">
+    <h2>1 · Servicio</h2>
+    <div id="servicios"></div>
+    <div id="creativoPregunta" class="nota lila oculto">
+      <strong>¿Tu perro ya tuvo un grooming regular con nosotros?</strong>
+      <div class="chips" style="margin-top:8px">
+        <button type="button" class="chip" data-rec="si">Sí</button>
+        <button type="button" class="chip" data-rec="no">Todavía no</button>
+      </div>
+      <p id="creativoNo" class="oculto" style="margin:10px 0 0">El Grooming Creativo es para perros que ya conocemos, así evaluamos el pelaje primero. Empieza con un Grooming Completo y la próxima vez lo pintamos.</p>
+    </div>
+    <h2>Tamaño</h2>
+    <div class="chips" id="tamanos"></div>
+    <div id="extrasBox">
+      <h2>Extras (opcional)</h2>
+      <div class="chips" id="extras"></div>
+    </div>
+    <p id="e1" class="error"></p>
+    <div class="acciones"><button class="btn" id="a1" type="button">Escoger día y hora</button></div>
+  </section>
+
+  <!-- Paso 2 -->
+  <section id="p2" class="oculto">
+    <h2>2 · Día</h2>
+    <div class="dias" id="dias"></div>
+    <p class="vacio" style="margin-top:8px">Domingo y lunes cerrado.</p>
+    <h2>Hora de llegada</h2>
+    <div class="horas" id="horas"><p class="vacio">Escoge un día.</p></div>
+    <p id="e2" class="error"></p>
+    <div class="acciones">
+      <button class="btn" id="a2" type="button">Continuar</button>
+      <button class="btn sec" data-atras="1" type="button">Atrás</button>
+    </div>
+  </section>
+
+  <!-- Paso 3 -->
+  <section id="p3" class="oculto">
+    <h2>3 · Tu perro y tú</h2>
+    <label class="campo">Nombre del perro<input id="mascota" type="text" autocomplete="off"></label>
+    <label class="campo">Raza (o mezcla)<input id="raza" type="text" autocomplete="off"></label>
+    <label class="campo">Tu nombre<input id="nombre" type="text" autocomplete="name"></label>
+    <label class="campo">Teléfono (WhatsApp)<input id="telefono" type="tel" autocomplete="tel" placeholder="787-000-0000"></label>
+    <label class="campo">Email (opcional)<input id="email" type="email" autocomplete="email"></label>
+    <label class="check"><input id="primera" type="checkbox"> Es la primera vez que vengo a Acicala'o</label>
+    <div class="nota">
+      <strong>Vacunas al día (obligatorio)</strong><br>
+      Rabia, moquillo/parvo (DHPP), Bordetella y leptospirosis. Trae la evidencia el día de la cita.
+      <label class="check"><input id="vacunas" type="checkbox"> Confirmo que mi perro tiene todas las vacunas al día</label>
+    </div>
+    <label class="campo">Notas para Isabel (temperamento, salud, nudos)<textarea id="notas" rows="2" placeholder="Ej. se pone nervioso con el secador"></textarea></label>
+    <p id="e3" class="error"></p>
+    <div class="acciones">
+      <button class="btn" id="a3" type="button">Ver resumen</button>
+      <button class="btn sec" data-atras="2" type="button">Atrás</button>
+    </div>
+  </section>
+
+  <!-- Paso 4 -->
+  <section id="p4" class="oculto">
+    <h2>4 · Confirma y reserva</h2>
+    <div class="nota resumen"><dl id="resumen"></dl></div>
+    <div id="depositoBox">
+      <h2>Depósito para separar la cita</h2>
+      <div class="chips" id="metodos">
+        <button type="button" class="chip on" data-metodo="ATH Móvil">ATH Móvil</button>
+        <button type="button" class="chip" data-metodo="Tarjeta">Tarjeta</button>
+      </div>
+      <p class="nota">El depósito <strong>no es reembolsable</strong>, pero puedes mover la fecha. Se descuenta del total.</p>
+    </div>
+    <p class="nota" style="font-size:13px">Si encontramos pulgas o garrapatas, el baño especial es obligatorio (desde $15 adicionales). Los perros con nudos, nerviosos o que muerden pueden llevar un cargo extra. El precio final depende del tamaño, el pelaje y el comportamiento.</p>
+    <label class="check"><input id="acepto" type="checkbox"> Acepto las políticas de Acicala'o</label>
+    <p id="e4" class="error"></p>
+    <div class="acciones">
+      <button class="btn" id="a4" type="button">Reservar cita</button>
+      <button class="btn sec" data-atras="3" type="button">Atrás</button>
+    </div>
+  </section>
+
+  <!-- Listo -->
+  <section id="p5" class="oculto">
+    <h2>¡Cita reservada!</h2>
+    <div class="nota lila" id="listoTexto"></div>
+    <div id="pagoBox" class="nota"></div>
+    <div class="acciones">
+      <a class="btn" id="waBtn" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+      <button class="btn sec" id="otra" type="button">Sacar otra cita</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
