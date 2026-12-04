@@ -166,7 +166,11 @@ function pintarResumen() {
     dl.append(dt, dd);
   }
   $("depositoBox").classList.toggle("oculto", !s.deposito);
+  const info = $("athInfo");
+  if (info) info.textContent = s.deposito && CONFIG.athMovilTelefono
+    ? `Después de reservar, envías $${s.deposito} por ATH Móvil a ${CONFIG.athMovilNombre} · ${telBonito(CONFIG.athMovilTelefono)}.` : "";
 }
+if (!CONFIG.sumupLinkDeposito) { const t = document.querySelector('[data-metodo="Tarjeta"]'); if (t) t.remove(); }
 document.querySelectorAll("[data-metodo]").forEach(b => b.onclick = () => {
   st.metodo = b.dataset.metodo;
   document.querySelectorAll("[data-metodo]").forEach(x => x.classList.toggle("on", x === b));
@@ -202,10 +206,18 @@ function listo(s) {
   if (s.deposito) {
     const p = document.createElement("p"); p.style.margin = "0";
     if (st.metodo === "ATH Móvil") {
-      p.textContent = CONFIG.athMovilPath
-        ? `Envía el depósito de $${s.deposito} por ATH Móvil a ${CONFIG.athMovilPath}, con el nombre de ${perro} en el mensaje.`
-        : `Te enviamos por WhatsApp cómo pagar el depósito de $${s.deposito} por ATH Móvil.`;
-      pago.appendChild(p);
+      const tel = CONFIG.athMovilTelefono ? telBonito(CONFIG.athMovilTelefono) : "";
+      p.innerHTML = "";
+      if (tel) {
+        p.append(document.createTextNode(`Envía el depósito de $${s.deposito} por ATH Móvil a `),
+          Object.assign(document.createElement("strong"), { textContent: `${CONFIG.athMovilNombre} · ${tel}` }),
+          document.createTextNode(`. En el mensaje escribe el nombre de ${perro}. Tu cita queda confirmada cuando recibamos el depósito.`));
+        pago.appendChild(p);
+        const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn sec"; cp.style.marginTop = "8px";
+        cp.textContent = "Copiar número de ATH Móvil";
+        cp.onclick = async () => { try { await navigator.clipboard.writeText(CONFIG.athMovilTelefono); cp.textContent = "Número copiado ✓"; } catch { cp.textContent = tel; } };
+        pago.appendChild(cp);
+      } else { p.textContent = `Te enviamos por WhatsApp cómo pagar el depósito de $${s.deposito} por ATH Móvil.`; pago.appendChild(p); }
     } else {
       p.textContent = `Paga el depósito de $${s.deposito} con tarjeta:`;
       pago.appendChild(p);

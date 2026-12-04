@@ -7,7 +7,8 @@ export const CONFIG = {
 
   negocio: "Acicala'o Grooming",
   whatsappNegocio: "",     // número del negocio en formato 1787XXXXXXX, para el botón "Escríbenos"
-  athMovilPath: "",        // ej. /acicalao (ATH Móvil Business), o el número vinculado al DBA
+  athMovilNombre: "Acicala'o Grooming (Isabel Negrón Rosado)",  // como sale en ATH Móvil
+  athMovilTelefono: "7874328509",
   sumupLinkDeposito: "",   // enlace de pago de SumUp para depósitos con tarjeta (opcional)
 
   // Horario: 0 = domingo ... 6 = sábado. Domingo y lunes cerrado.
