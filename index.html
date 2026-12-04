@@ -163,13 +163,26 @@
   <section id="p4" class="oculto">
     <h2>4 · Confirma y reserva</h2>
     <div class="nota resumen"><dl id="resumen"></dl></div>
+    <h2>Foto reciente de tu perro</h2>
+    <p class="nota" style="margin-top:0">Para preparar tu <strong>cotización</strong>, toma ahora una foto de cuerpo completo de tu perro, de lado y con buena luz. Solo se puede tomar con la cámara (no de la galería). Solo Isabel la ve.</p>
+    <div class="camara">
+      <video id="video" class="oculto" playsinline muted></video>
+      <img id="fotoPrev" class="oculto" alt="Foto de tu perro">
+      <button class="btn sec" id="abrirCam" type="button">📷 Abrir cámara</button>
+      <button class="btn oculto" id="tomarFoto" type="button">Tomar foto</button>
+      <button class="btn sec oculto" id="repetirFoto" type="button">Repetir foto</button>
+      <p id="avisoCam" class="error"></p>
+    </div>
     <div id="depositoBox">
       <h2>Depósito para separar la cita</h2>
       <div class="chips" id="metodos">
         <button type="button" class="chip on" data-metodo="ATH Móvil">ATH Móvil</button>
         <button type="button" class="chip" data-metodo="Tarjeta">Tarjeta</button>
       </div>
-      <p class="nota" id="athInfo" style="margin-bottom:0"></p>
+      <div class="nota" style="margin-bottom:0"><p id="athInfo" style="margin:0"></p>
+        <button class="btn sec" id="copiarAth" type="button" style="margin-top:8px">Copiar número de ATH Móvil</button>
+        <label class="campo" style="margin:12px 0 0">Número de referencia que te da ATH Móvil<input id="depRef" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 123456789"></label>
+      </div>
       <p class="nota">El depósito <strong>no es reembolsable</strong>, pero puedes mover la fecha. Se descuenta del total.</p>
     </div>
     <p class="nota" style="font-size:13px">Si encontramos pulgas o garrapatas, el baño especial es obligatorio (desde $15 adicionales). Los perros con nudos, nerviosos o que muerden pueden llevar un cargo extra. El precio final depende del tamaño, el pelaje y el comportamiento.</p>

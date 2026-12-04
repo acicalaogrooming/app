@@ -1,9 +1,9 @@
 import { CONFIG } from "./config.js";
-import { DEMO, sesion, entrar, salir, listarCitas, listarLeads, cambiarEstado, alCambiarCitas, guardarSuscripcionPush, hora12, fechaISO, esAdmin, mascotasPorId, telBonito } from "./store.js";
+import { DEMO, sesion, entrar, salir, listarCitas, listarLeads, cambiarEstado, alCambiarCitas, guardarSuscripcionPush, hora12, fechaISO, esAdmin, mascotasPorId, telBonito, urlFoto } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-const ESTADOS = { pendiente_deposito: "Depósito pendiente", confirmada: "Confirmada", completada: "Completada", cancelada: "Cancelada" };
+const ESTADOS = { pendiente_deposito: "Depósito por verificar", confirmada: "Confirmada", completada: "Completada", cancelada: "Cancelada" };
 let vista = "hoy";
 if (DEMO) $("demo").classList.remove("oculto");
 
@@ -90,7 +90,13 @@ function tarjeta(c) {
   el.querySelector(".hora").textContent = `${DIAS[f.getDay()]} ${f.getDate()} · ${hora12(c.hora_inicio)} – ${hora12(fin)}`;
   const e = el.querySelector(".estado"); e.textContent = ESTADOS[c.estado] || c.estado; e.classList.add("e-" + c.estado);
   el.querySelector(".perro").textContent = `${c.mascota_nombre}${c.raza ? " (" + c.raza + ")" : ""} · ${c.tamano}${c.pelaje ? " · Pelaje " + c.pelaje.toLowerCase() : ""}${c.primera_vez ? " · Primera vez" : ""}`;
-  el.querySelector(".serv").textContent = c.servicio + (c.extras && c.extras.length ? " + " + c.extras.join(", ") : "") + (c.deposito_monto ? ` · Depósito $${c.deposito_monto} (${c.deposito_metodo})` : "");
+  el.querySelector(".serv").textContent = c.servicio + (c.extras && c.extras.length ? " + " + c.extras.join(", ") : "") + (c.deposito_monto ? ` · Depósito $${c.deposito_monto} (${c.deposito_metodo}${c.deposito_ref ? ", ref. " + c.deposito_ref : ""})` : "");
+  if (c.foto_path) {
+    const im = document.createElement("img"); im.className = "foto-cita"; im.alt = "Foto de " + c.mascota_nombre; im.loading = "lazy";
+    urlFoto(c.foto_path).then(u => { if (u) im.src = u; else im.remove(); });
+    im.onclick = () => { if (im.src) window.open(im.src, "_blank"); };
+    el.querySelector(".org").after(im);
+  }
   el.querySelector(".dueno").textContent = `${c.dueno_nombre} · ${telBonito(c.telefono)}`;
   el.querySelector(".notas").textContent = c.notas ? "Notas: " + c.notas : "";
   const m = c.mascota_id && cache.mascotas[c.mascota_id];
@@ -108,7 +114,7 @@ function tarjeta(c) {
   wa.style.cssText = "display:inline-flex;align-items:center;text-decoration:none";
   wa.href = `https://wa.me/${c.telefono}?text=${encodeURIComponent(`Hola ${c.dueno_nombre}, te escribimos de Acicala'o sobre la cita de ${c.mascota_nombre}.`)}`;
   btns.appendChild(wa);
-  const acciones = c.estado === "pendiente_deposito" ? [["confirmada", "Depósito recibido"], ["cancelada", "Cancelar"]]
+  const acciones = c.estado === "pendiente_deposito" ? [["confirmada", "Depósito verificado"], ["cancelada", "Cancelar"]]
     : c.estado === "confirmada" ? [["completada", "Completada"], ["cancelada", "Cancelar"]] : [];
   for (const [nuevo, txt] of acciones) {
     const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = txt;

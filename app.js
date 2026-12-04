@@ -1,14 +1,15 @@
 import { CONFIG } from "./config.js";
 import { PELAJES, RAZAS, sugerirPorRaza } from "./pelajes.js";
+import { crearCamara } from "./camara.js";
 import { DEMO, horasOcupadas, guardarLead, crearCita, aMin, aHora, hora12, fechaISO, soloDigitos,
-  usuarioActual, telBonito, registrarse, entrarCliente, salirCliente, miPerfil, guardarPerfil, misMascotas, guardarMascota, borrarMascota } from "./store.js";
+  subirFoto, usuarioActual, telBonito, registrarse, entrarCliente, salirCliente, miPerfil, guardarPerfil, misMascotas, guardarMascota, borrarMascota } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
 const TAMANOS = ["Pequeño", "Mediano", "Grande", "Gigante"];
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-const st = { pelaje: null, servicio: null, tamano: null, extras: [], recurrente: null, fecha: null, hora: null, metodo: "ATH Móvil", paso: 1,
+const st = { foto: null, fotoPath: null, pelaje: null, servicio: null, tamano: null, extras: [], recurrente: null, fecha: null, hora: null, metodo: "ATH Móvil", paso: 1,
   usuario: null, perfil: null, mascotas: [], perro: null, editando: null };
 const ALERTAS = ["Nervioso", "Muerde", "Usa bozal", "Miedo al secador", "Piel sensible", "Senior", "Condición de salud"];
 const VACUNAS = [["vac_rabia", "Rabia"], ["vac_dhpp", "DHPP"], ["vac_bordetella", "Bordetella"], ["vac_lepto", "Leptospirosis"]];
@@ -194,9 +195,8 @@ function pintarResumen() {
     dl.append(dt, dd);
   }
   $("depositoBox").classList.toggle("oculto", !s.deposito);
-  const info = $("athInfo");
-  if (info) info.textContent = s.deposito && CONFIG.athMovilTelefono
-    ? `Después de reservar, envías $${s.deposito} por ATH Móvil a ${CONFIG.athMovilNombre} · ${telBonito(CONFIG.athMovilTelefono)}.` : "";
+  $("athInfo").textContent = s.deposito
+    ? `La cita se separa con el depósito. Envía ahora $${s.deposito} por ATH Móvil a ${CONFIG.athMovilNombre} · ${telBonito(CONFIG.athMovilTelefono)}, con el nombre de tu perro en el mensaje. Al terminar, ATH Móvil te da un número de referencia: escríbelo aquí abajo.` : "";
 }
 if (!CONFIG.sumupLinkDeposito) { const t = document.querySelector('[data-metodo="Tarjeta"]'); if (t) t.remove(); }
 document.querySelectorAll("[data-metodo]").forEach(b => b.onclick = () => {
@@ -204,12 +204,26 @@ document.querySelectorAll("[data-metodo]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-metodo]").forEach(x => x.classList.toggle("on", x === b));
 });
 
+crearCamara({ video: $("video"), img: $("fotoPrev"), btnAbrir: $("abrirCam"), btnTomar: $("tomarFoto"), btnRepetir: $("repetirFoto"),
+  aviso: $("avisoCam"), alCapturar: (blob) => { st.foto = blob; st.fotoPath = null; if (blob) $("e4").textContent = ""; } });
+$("copiarAth").onclick = async () => {
+  const b = $("copiarAth");
+  try { await navigator.clipboard.writeText(CONFIG.athMovilTelefono); b.textContent = "Número copiado ✓"; }
+  catch { b.textContent = telBonito(CONFIG.athMovilTelefono); }
+};
+
 $("a4").onclick = async () => {
-  if (!$("acepto").checked) return $("e4").textContent = "Acepta las políticas para reservar.";
   const s = CONFIG.servicios[st.servicio];
-  const btn = $("a4"); btn.disabled = true; btn.textContent = "Reservando…"; $("e4").textContent = "";
+  const ref = $("depRef").value.trim();
+  if (!st.foto) return $("e4").textContent = "Toma la foto de tu perro con la cámara para la cotización.";
+  if (s.deposito && ref.replace(/\s/g, "").length < 4) return $("e4").textContent = "Envía el depósito por ATH Móvil y escribe el número de referencia.";
+  if (!$("acepto").checked) return $("e4").textContent = "Acepta las políticas para reservar.";
+  const btn = $("a4"); btn.disabled = true; btn.textContent = "Subiendo foto…"; $("e4").textContent = "";
   try {
+    if (!st.fotoPath) st.fotoPath = await subirFoto(st.foto);
+    btn.textContent = "Reservando…";
     await crearCita({
+      foto_path: st.fotoPath, deposito_ref: s.deposito ? ref : null,
       fecha: st.fecha, hora_inicio: st.hora, duracion_min: duracion(),
       servicio: st.servicio, tamano: st.tamano, extras: st.extras,
       mascota_nombre: $("mascota").value.trim(), raza: $("raza").value.trim(),
@@ -233,28 +247,8 @@ function listo(s) {
   const pago = $("pagoBox"); pago.innerHTML = "";
   if (s.deposito) {
     const p = document.createElement("p"); p.style.margin = "0";
-    if (st.metodo === "ATH Móvil") {
-      const tel = CONFIG.athMovilTelefono ? telBonito(CONFIG.athMovilTelefono) : "";
-      p.innerHTML = "";
-      if (tel) {
-        p.append(document.createTextNode(`Envía el depósito de $${s.deposito} por ATH Móvil a `),
-          Object.assign(document.createElement("strong"), { textContent: `${CONFIG.athMovilNombre} · ${tel}` }),
-          document.createTextNode(`. En el mensaje escribe el nombre de ${perro}. Tu cita queda confirmada cuando recibamos el depósito.`));
-        pago.appendChild(p);
-        const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn sec"; cp.style.marginTop = "8px";
-        cp.textContent = "Copiar número de ATH Móvil";
-        cp.onclick = async () => { try { await navigator.clipboard.writeText(CONFIG.athMovilTelefono); cp.textContent = "Número copiado ✓"; } catch { cp.textContent = tel; } };
-        pago.appendChild(cp);
-      } else { p.textContent = `Te enviamos por WhatsApp cómo pagar el depósito de $${s.deposito} por ATH Móvil.`; pago.appendChild(p); }
-    } else {
-      p.textContent = `Paga el depósito de $${s.deposito} con tarjeta:`;
-      pago.appendChild(p);
-      if (CONFIG.sumupLinkDeposito) {
-        const a = document.createElement("a"); a.className = "btn sec"; a.style.marginTop = "8px";
-        a.href = CONFIG.sumupLinkDeposito; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Pagar depósito";
-        pago.appendChild(a);
-      } else p.textContent += " te enviamos el enlace por WhatsApp.";
-    }
+    p.textContent = `Recibimos tu depósito de $${s.deposito} por ATH Móvil (referencia ${$("depRef").value.trim()}). Isabel lo verifica, te envía la cotización por WhatsApp según la foto y confirma tu cita.`;
+    pago.appendChild(p);
   } else pago.classList.add("oculto");
   const msg = encodeURIComponent(`Hola, acabo de sacar cita para ${perro} el ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}`);
   const wa = $("waBtn");

@@ -50,6 +50,28 @@ export async function horasOcupadas(fecha) {
   return data || [];
 }
 
+// ---------- foto de la cita (privada) ----------
+function uuidV4() { return crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); }
+export async function subirFoto(blob) {
+  const path = uuidV4() + ".jpg";
+  const c = await cliente();
+  if (!c) {
+    const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+    try { localStorage.setItem("acicalao_demo_foto_" + path, url); } catch {}
+    return path;
+  }
+  const { error } = await c.storage.from("fotos-citas").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) throw new Error("No se pudo subir la foto. Revisa tu conexión e intenta otra vez.");
+  return path;
+}
+export async function urlFoto(path) {
+  if (!path) return null;
+  const c = await cliente();
+  if (!c) return localStorage.getItem("acicalao_demo_foto_" + path);
+  const { data } = await c.storage.from("fotos-citas").createSignedUrl(path, 3600);
+  return data ? data.signedUrl : null;
+}
+
 export async function guardarLead(lead) {
   const row = { ...lead, telefono: soloDigitos(lead.telefono) };
   const c = await cliente();
@@ -75,13 +97,17 @@ export async function crearCita(cita) {
       aMin(row.hora_inicio) < aMin(x.hora_inicio) + x.duracion_min &&
       aMin(x.hora_inicio) < aMin(row.hora_inicio) + row.duracion_min);
     if (choca) throw new Error("Esa hora se acaba de ocupar. Escoge otra.");
+    if (!row.foto_path) throw new Error("Falta la foto de tu perro.");
     const nueva = { id: uid(), creada_en: new Date().toISOString(), ...row };
     todas.push(nueva); guardar(K.citas, todas);
     const l = leer(K.leads); l.forEach(x => { if (x.telefono === row.telefono) x.convertido = true; }); guardar(K.leads, l);
     return nueva;
   }
   const { data, error } = await c.rpc("crear_cita", { p: row });
-  if (error) throw new Error(error.message.includes("ocupad") ? "Esa hora se acaba de ocupar. Escoge otra." : "No se pudo guardar la cita. Intenta otra vez.");
+  if (error) throw new Error(error.message.includes("ocupad") ? "Esa hora se acaba de ocupar. Escoge otra."
+    : error.message.includes("Foto") ? "Falta la foto de tu perro. Tómala otra vez."
+    : error.message.includes("Depósito") ? "Escribe el número de referencia de tu depósito de ATH Móvil."
+    : "No se pudo guardar la cita. Intenta otra vez.");
   return data;
 }
 
