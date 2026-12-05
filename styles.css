@@ -4,6 +4,12 @@
 html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.5}
 .wrap{max-width:560px;margin:0 auto;padding:max(20px,calc(env(safe-area-inset-top) + 8px)) 18px max(40px,env(safe-area-inset-bottom))}
 .marca{font-family:"Instrument Serif",serif;color:var(--rosa);font-size:34px;line-height:1;margin:6px 0 2px}
+.marca .logo,.marca .logo img{display:block}
+.marca .logo img{height:84px;width:auto}
+.marca .logo-grande img{height:110px}
+.marcaAdmin{display:flex;align-items:center;gap:10px}
+.marcaAdmin .logo img{height:56px}
+.marcaAdmin span{font-size:24px;color:var(--morado)}
 .sub{color:var(--suave);margin:0 0 18px}
 h2{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--suave);margin:22px 0 10px}
 h3{font-family:"Instrument Serif",serif;font-weight:400;font-size:21px;margin:0}
