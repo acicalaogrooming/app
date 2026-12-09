@@ -3,7 +3,7 @@
 export const CONFIG = {
   SUPABASE_URL: "https://uodnppohjkballueljcs.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable__4jb691u_lfQq_F_od3Gog_liS3e3I-",   // llave publicable (es pública, no es secreta)
-  VAPID_PUBLIC_KEY: "",    // llave pública para notificaciones push (ver README)
+  VAPID_PUBLIC_KEY: "BOuW_KAtLcl71r1gznb3hWMkQQpDgO5iDczBCb15ymGhbO6sTAQQtsJqIuINFJZo2xaokT4eS8B-PNaBfE8NaTc",    // llave pública para notificaciones push (ver README)
 
   negocio: "Acicala'o Grooming",
   whatsappNegocio: "",     // número del negocio en formato 1787XXXXXXX, para el botón "Escríbenos"
