@@ -2,9 +2,12 @@ import { CONFIG } from "./config.js";
 import { PELAJES, RAZAS, sugerirPorRaza } from "./pelajes.js";
 import { crearCamara } from "./camara.js";
 import { DEMO, horasOcupadas, guardarLead, crearCita, aMin, aHora, hora12, fechaISO, soloDigitos,
-  subirFoto, usuarioActual, telBonito, registrarse, entrarCliente, salirCliente, miPerfil, guardarPerfil, misMascotas, guardarMascota, borrarMascota } from "./store.js";
+  subirFoto, usuarioActual, telBonito, registrarse, entrarCliente, salirCliente, miPerfil, guardarPerfil, misMascotas, guardarMascota, borrarMascota, pedirCambioClave, cambiarClave } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
+// ¿Viene del email de "olvidé mi contraseña"? Se lee antes de que Supabase limpie la URL.
+const RECUPERAR = /type=recovery/.test(location.hash) || new URLSearchParams(location.search).has("recuperar");
+const ERROR_ENLACE = /error_description=/.test(location.hash) ? decodeURIComponent((location.hash.match(/error_description=([^&]*)/) || [])[1] || "").replace(/\+/g, " ") : "";
 const TAMANOS = ["Pequeño", "Mediano", "Grande", "Gigante"];
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -272,7 +275,14 @@ function ir(n) {
 }
 document.querySelectorAll("[data-atras]").forEach(b => b.onclick = () => ir(Number(b.dataset.atras)));
 
-pintarServicios(); pintarTamanos(); pintarPelajes(); ir(1); cargarCuenta().then(() => { if (location.hash === "#cuenta") { vista("cuenta"); pintarCuenta(); } });
+pintarServicios(); pintarTamanos(); pintarPelajes(); ir(1); cargarCuenta().then(() => {
+  if (RECUPERAR || ERROR_ENLACE) {
+    history.replaceState(null, "", location.pathname);
+    vista("cuenta"); pintarCuenta();
+    if (st.usuario && !ERROR_ENLACE) { $("perfil").classList.add("oculto"); $("nuevaClave").classList.remove("oculto"); $("nClave").focus(); }
+    else { $("eAcceso").textContent = "Ese enlace ya venció o ya se usó. Escribe tu email y toca «¿Olvidaste tu contraseña?» para pedir otro."; }
+  } else if (location.hash === "#cuenta") { vista("cuenta"); pintarCuenta(); }
+});
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // ================= Cuenta y mis perros =================
@@ -367,7 +377,7 @@ document.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => {
 });
 $("aAcceso").onclick = async () => {
   const email = $("cEmail").value.trim(), clave = $("cClave").value;
-  const e = $("eAcceso"); e.textContent = "";
+  const e = $("eAcceso"); e.textContent = ""; e.classList.remove("ok-msg");
   if (!/^\S+@\S+\.\S+$/.test(email)) return e.textContent = "Escribe un email válido.";
   if (clave.length < 8) return e.textContent = "La contraseña debe tener por lo menos 8 caracteres.";
   const btn = $("aAcceso"); btn.disabled = true;
@@ -381,8 +391,35 @@ $("aAcceso").onclick = async () => {
     $("cClave").value = "";
     await cargarCuenta();
     if (!st.mascotas.length) abrirFormMascota(null);
-  } catch (err) { e.textContent = err.message; }
+  } catch (err) { e.classList.toggle("ok-msg", /^¡Listo!/.test(err.message)); e.textContent = err.message; }
   finally { btn.disabled = false; }
+};
+$("olvide").onclick = async () => {
+  const email = $("cEmail").value.trim(), e = $("eAcceso");
+  e.classList.remove("ok-msg");
+  if (!/^\S+@\S+\.\S+$/.test(email)) { e.textContent = "Escribe tu email arriba y toca otra vez «¿Olvidaste tu contraseña?»."; $("cEmail").focus(); return; }
+  const b = $("olvide"); b.disabled = true;
+  try {
+    await pedirCambioClave(email);
+    e.classList.add("ok-msg");
+    e.textContent = `Si ${email} tiene cuenta, te llegó un email para crear una contraseña nueva. Ábrelo desde este mismo teléfono.`;
+  } catch (err) { e.textContent = err.message; }
+  finally { b.disabled = false; }
+};
+$("aNueva").onclick = async () => {
+  const c1 = $("nClave").value, c2 = $("nClave2").value, e = $("eNueva");
+  e.classList.remove("ok-msg"); e.textContent = "";
+  if (c1.length < 8) return e.textContent = "La contraseña debe tener por lo menos 8 caracteres.";
+  if (c1 !== c2) return e.textContent = "Las dos contraseñas no son iguales.";
+  const b = $("aNueva"); b.disabled = true;
+  try {
+    await cambiarClave(c1);
+    $("nClave").value = $("nClave2").value = "";
+    $("nuevaClave").classList.add("oculto");
+    await cargarCuenta();
+    $("ePerfil").classList.add("ok-msg"); $("ePerfil").textContent = "¡Listo! Tu contraseña nueva ya está guardada.";
+  } catch (err) { e.textContent = err.message; }
+  finally { b.disabled = false; }
 };
 $("crearDesdeListo").onclick = () => {
   $("cNombre").value = $("nombre").value; $("cTelefono").value = $("telefono").value; $("cEmail").value = $("email").value;
@@ -417,7 +454,7 @@ function pintarCuenta() {
   }
 }
 $("aPerfil").onclick = async () => {
-  const e = $("ePerfil"); e.textContent = "";
+  const e = $("ePerfil"); e.textContent = ""; e.classList.remove("ok-msg");
   if (!$("pNombre").value.trim()) return e.textContent = "Escribe tu nombre.";
   if (soloDigitos($("pTelefono").value).length < 11) return e.textContent = "Escribe un teléfono válido (10 dígitos).";
   try { st.perfil = await guardarPerfil({ nombre: $("pNombre").value.trim(), telefono: $("pTelefono").value.trim(), email: st.perfil?.email }); e.style.color = "var(--ok)"; e.textContent = "Guardado."; }

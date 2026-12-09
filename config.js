@@ -7,6 +7,7 @@ export const CONFIG = {
 
   negocio: "Acicala'o Grooming",
   whatsappNegocio: "",     // número del negocio en formato 1787XXXXXXX, para el botón "Escríbenos"
+  emailContacto: "",       // email donde los clientes pueden escribir (sale en la página de políticas)
   athMovilNombre: "Acicala'o Grooming (Isabel Negrón Rosado)",  // como sale en ATH Móvil
   athMovilTelefono: "7874328509",
   sumupLinkDeposito: "",   // enlace de pago de SumUp para depósitos con tarjeta (opcional)

@@ -37,7 +37,17 @@
         <p id="eAcceso" class="error"></p>
         <div class="acciones"><button class="btn" id="aAcceso" type="button">Entrar</button>
           <button class="btn sec" data-ir="reserva" type="button">Volver</button></div>
+        <button class="enlace" id="olvide" type="button">¿Olvidaste tu contraseña?</button>
       </div>
+    </div>
+
+    <div id="nuevaClave" class="oculto">
+      <h2>Crea tu contraseña nueva</h2>
+      <p class="nota" style="margin-top:0">Escribe la contraseña que vas a usar de ahora en adelante para entrar a tu cuenta.</p>
+      <label class="campo">Contraseña nueva<input id="nClave" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+      <label class="campo">Repite la contraseña<input id="nClave2" type="password" autocomplete="new-password"></label>
+      <p id="eNueva" class="error"></p>
+      <div class="acciones"><button class="btn" id="aNueva" type="button">Guardar contraseña</button></div>
     </div>
 
     <div id="perfil" class="oculto">
@@ -186,7 +196,7 @@
       <p class="nota">El depósito <strong>no es reembolsable</strong>, pero puedes mover la fecha. Se descuenta del total.</p>
     </div>
     <p class="nota" style="font-size:13px">Si encontramos pulgas o garrapatas, el baño especial es obligatorio (desde $15 adicionales). Los perros con nudos, nerviosos o que muerden pueden llevar un cargo extra. El precio final depende del tamaño, el pelaje y el comportamiento.</p>
-    <label class="check"><input id="acepto" type="checkbox"> Acepto las políticas de Acicala'o</label>
+    <label class="check"><input id="acepto" type="checkbox"> <span>Acepto las <a href="politicas.html" target="_blank" rel="noopener">políticas de servicio y privacidad</a> de Acicala'o</span></label>
     <p id="e4" class="error"></p>
     <div class="acciones">
       <button class="btn" id="a4" type="button">Reservar cita</button>
@@ -209,6 +219,7 @@
     </div>
   </section>
   </div>
+  <p class="pie"><a href="politicas.html">Políticas de servicio y privacidad</a> · Acicala'o Grooming</p>
 </main>
 <script type="module" src="app.js"></script>
 </body>

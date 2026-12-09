@@ -130,6 +130,8 @@ export async function registrarse({ email, clave, nombre, telefono }) {
     options: { emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#cuenta" } });
   if (error) throw new Error(/registered|exists/i.test(error.message) ? "Ya existe una cuenta con ese email. Entra con tu contraseña."
     : /password/i.test(error.message) ? "La contraseña debe tener por lo menos 8 caracteres." : "No se pudo crear la cuenta: " + error.message);
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+    throw new Error("Ya existe una cuenta con ese email. Entra con tu contraseña o toca «¿Olvidaste tu contraseña?».");
   if (!data.session) {
     try { localStorage.setItem("acicalao_perfil_pendiente", JSON.stringify({ nombre, telefono, email })); } catch {}
     throw new Error("¡Listo! Te enviamos un email para confirmar tu cuenta. Ábrelo, confirma y después entra aquí con tu contraseña.");
@@ -147,6 +149,24 @@ export async function entrarCliente(email, clave) {
     if (pend && pend.email === email && !(await miPerfil())) { await guardarPerfil(pend); localStorage.removeItem("acicalao_perfil_pendiente"); }
   } catch {}
   return { id: data.user.id, email: data.user.email };
+}
+export async function pedirCambioClave(email) {
+  const c = await cliente();
+  if (!c) return;
+  const { error } = await c.auth.resetPasswordForEmail(email,
+    { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html?recuperar=1" });
+  if (error) throw new Error(/rate|seconds|security/i.test(error.message)
+    ? "Ya te enviamos un email hace poco. Espera un minuto y vuelve a intentarlo."
+    : "No se pudo enviar el email. Intenta otra vez.");
+}
+export async function cambiarClave(clave) {
+  const c = await cliente();
+  if (!c) return;
+  const { error } = await c.auth.updateUser({ password: clave });
+  if (error) throw new Error(/different|same/i.test(error.message)
+    ? "La contraseña nueva tiene que ser distinta a la anterior."
+    : /password/i.test(error.message) ? "La contraseña debe tener por lo menos 8 caracteres."
+    : "No se pudo cambiar la contraseña. Pide otro email e intenta otra vez.");
 }
 export async function salirCliente() {
   const c = await cliente();
