@@ -6,7 +6,7 @@ export const CONFIG = {
   VAPID_PUBLIC_KEY: "BOuW_KAtLcl71r1gznb3hWMkQQpDgO5iDczBCb15ymGhbO6sTAQQtsJqIuINFJZo2xaokT4eS8B-PNaBfE8NaTc",    // llave pública para notificaciones push (ver README)
 
   negocio: "Acicala'o Grooming",
-  whatsappNegocio: "",     // número del negocio en formato 1787XXXXXXX, para el botón "Escríbenos"
+  whatsappNegocio: "19394963330",     // número del negocio en formato 1787XXXXXXX, para el botón "Escríbenos"
   emailContacto: "",       // email donde los clientes pueden escribir (sale en la página de políticas)
   athMovilNombre: "Acicala'o Grooming (Isabel Negrón Rosado)",  // como sale en ATH Móvil
   athMovilTelefono: "7874328509",
@@ -18,8 +18,11 @@ export const CONFIG = {
   cierra: "17:00",
   intervaloMin: 30,
   anticipacionHoras: 3,    // no se puede reservar con menos de estas horas de aviso
-  diasAdelante: 21,        // cuántos días hacia adelante se ven en el calendario
+  diasAdelante: 45,        // cuántos días hacia adelante se ven en el calendario
   metaSemanal: 15,
+  // Fechas de grooming en la app (dic 2026): solo estos días extra y luego desde reservarDesde
+  diasExtra: ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05"],
+  reservarDesde: "2027-01-08",
 
   // Duración en minutos por servicio y tamaño. Grooming Completo según Isabel.
   servicios: {

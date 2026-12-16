@@ -121,8 +121,10 @@ function pintarDias() {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   for (let i = 0; i <= CONFIG.diasAdelante; i++) {
     const d = new Date(hoy); d.setDate(hoy.getDate() + i);
-    if (!CONFIG.diasAbiertos.includes(d.getDay())) continue;
     const iso = fechaISO(d);
+    const extra = (CONFIG.diasExtra || []).includes(iso);
+    if (!extra && !CONFIG.diasAbiertos.includes(d.getDay())) continue;
+    if (!extra && CONFIG.reservarDesde && iso < CONFIG.reservarDesde) continue;
     const b = document.createElement("button");
     b.type = "button"; b.className = "dia" + (st.fecha === iso ? " on" : "");
     b.innerHTML = `<small>${DIAS[d.getDay()]}</small><strong>${d.getDate()}</strong><small>${MESES[d.getMonth()]}</small>`;
