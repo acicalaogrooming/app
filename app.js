@@ -220,15 +220,14 @@ $("copiarAth").onclick = async () => {
 $("a4").onclick = async () => {
   const s = CONFIG.servicios[st.servicio];
   const ref = $("depRef").value.trim();
-  if (!st.foto) return $("e4").textContent = "Toma la foto de tu perro con la cámara para la cotización.";
   if (s.deposito && ref.replace(/\s/g, "").length < 4) return $("e4").textContent = "Envía el depósito por ATH Móvil y escribe el número de referencia.";
   if (!$("acepto").checked) return $("e4").textContent = "Acepta las políticas para reservar.";
-  const btn = $("a4"); btn.disabled = true; btn.textContent = "Subiendo foto…"; $("e4").textContent = "";
+  const btn = $("a4"); btn.disabled = true; btn.textContent = st.foto ? "Subiendo foto…" : "Reservando…"; $("e4").textContent = "";
   try {
-    if (!st.fotoPath) st.fotoPath = await subirFoto(st.foto);
+    if (st.foto && !st.fotoPath) { try { st.fotoPath = await subirFoto(st.foto); } catch { st.fotoPath = null; } }
     btn.textContent = "Reservando…";
     await crearCita({
-      foto_path: st.fotoPath, deposito_ref: s.deposito ? ref : null,
+      foto_path: st.fotoPath || null, deposito_ref: s.deposito ? ref : null,
       fecha: st.fecha, hora_inicio: st.hora, duracion_min: duracion(),
       servicio: st.servicio, tamano: st.tamano, extras: st.extras,
       mascota_nombre: $("mascota").value.trim(), raza: $("raza").value.trim(),
@@ -252,10 +251,10 @@ function listo(s) {
   const pago = $("pagoBox"); pago.innerHTML = "";
   if (s.deposito) {
     const p = document.createElement("p"); p.style.margin = "0";
-    p.textContent = `Recibimos tu depósito de $${s.deposito} por ATH Móvil (referencia ${$("depRef").value.trim()}). Isabel lo verifica, te envía la cotización por WhatsApp según la foto y confirma tu cita.`;
+    p.textContent = `Recibimos tu depósito de $${s.deposito} por ATH Móvil (referencia ${$("depRef").value.trim()}). Isabel lo verifica, te envía la cotización por WhatsApp y confirma tu cita.`;
     pago.appendChild(p);
   } else pago.classList.add("oculto");
-  const msg = encodeURIComponent(`🐾 Nueva cita desde la app\nPerro: ${perro} (${$("raza").value.trim() || "sin raza"}, ${st.tamano})\nServicio: ${st.servicio}\nCuándo: ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}\nCliente: ${$("nombre").value.trim()} · ${$("telefono").value.trim()}`);
+  const msg = encodeURIComponent(`🐾 Nueva cita desde la app\nPerro: ${perro} (${$("raza").value.trim() || "sin raza"}, ${st.tamano})\nServicio: ${st.servicio}\nCuándo: ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}\nCliente: ${$("nombre").value.trim()} · ${$("telefono").value.trim()}${st.fotoPath ? "" : "\n📸 Les envío aquí una foto de mi perro para la cotización."}`);
   const wa = $("waBtn");
   if (CONFIG.whatsappNegocio) wa.href = `https://wa.me/${CONFIG.whatsappNegocio}?text=${msg}`; else wa.classList.add("oculto");
   $("invitaCuenta").classList.toggle("oculto", !!st.usuario);
