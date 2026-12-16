@@ -255,7 +255,7 @@ function listo(s) {
     p.textContent = `Recibimos tu depósito de $${s.deposito} por ATH Móvil (referencia ${$("depRef").value.trim()}). Isabel lo verifica, te envía la cotización por WhatsApp según la foto y confirma tu cita.`;
     pago.appendChild(p);
   } else pago.classList.add("oculto");
-  const msg = encodeURIComponent(`Hola, acabo de sacar cita para ${perro} el ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}`);
+  const msg = encodeURIComponent(`🐾 Nueva cita desde la app\nPerro: ${perro} (${$("raza").value.trim() || "sin raza"}, ${st.tamano})\nServicio: ${st.servicio}\nCuándo: ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}\nCliente: ${$("nombre").value.trim()} · ${$("telefono").value.trim()}`);
   const wa = $("waBtn");
   if (CONFIG.whatsappNegocio) wa.href = `https://wa.me/${CONFIG.whatsappNegocio}?text=${msg}`; else wa.classList.add("oculto");
   $("invitaCuenta").classList.toggle("oculto", !!st.usuario);
