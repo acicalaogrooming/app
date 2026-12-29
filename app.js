@@ -63,6 +63,38 @@ function pintarServicios() {
 }
 document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => { st.recurrente = b.dataset.rec; pintarServicios(); });
 
+const FRECUENCIAS = ["Cada 3–4 semanas", "Cada 6–8 semanas", "Cada 3 meses o más", "Nunca lo han acicalado", "No me acuerdo"];
+const ESTILOS = ["Va a la playa o al río", "Corre en patio, monte o yerba", "Casero: sofá o cama", "Sale a caminar a diario", "Se ensucia mucho"];
+const intake = { frecuencia: null, estilos: [] };
+function pintarIntake() {
+  pintarChips($("frecuencias"), FRECUENCIAS, v => intake.frecuencia === v, v => { intake.frecuencia = v; pintarIntake(); });
+  pintarChips($("estilos"), ESTILOS, v => intake.estilos.includes(v), v => {
+    intake.estilos = intake.estilos.includes(v) ? intake.estilos.filter(x => x !== v) : [...intake.estilos, v]; pintarIntake();
+  });
+  const nuevo = !st.perro;                        // perro sin historial en la app: preguntas completas
+  $("qFrecuencia").classList.toggle("oculto", !nuevo);
+  $("qEstilo").classList.toggle("oculto", !nuevo);
+  const nom = $("mascota").value.trim();
+  $("intakeTitulo").textContent = nom ? `Conozcamos a ${nom}` : "Conozcamos a tu perro";
+}
+// Hora aproximada para recoger = llegada + duración del servicio
+function horaRecoger() {
+  const [h, m] = st.hora.split(":").map(Number); const t = h * 60 + m + duracion();
+  return hora12(String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"));
+}
+function enPalabras(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return [h ? `${h} hora${h > 1 ? "s" : ""}` : "", m ? `${m} minutos` : ""].filter(Boolean).join(" y ");
+}
+function notasConIntake() {
+  const no = $("nadaEspecial").checked ? "" : $("noHacer").value.trim();
+  return [
+    no ? "🚫 NO hacer: " + no : "",
+    !st.perro && intake.frecuencia ? "📅 Grooming: " + intake.frecuencia.toLowerCase() : "",
+    !st.perro && intake.estilos.length ? "🏡 Día a día: " + intake.estilos.join(", ").toLowerCase() : "",
+    $("notas").value.trim(),
+  ].filter(Boolean).join("\n");
+}
 function pintarChips(cont, lista, esOn, alClic) {
   cont.innerHTML = "";
   for (const v of lista) {
@@ -175,6 +207,9 @@ $("a3").onclick = async () => {
   if (soloDigitos(v("telefono")).length < 11) return $("e3").textContent = "Escribe un teléfono válido (10 dígitos).";
   if (st.perro) { const ev = estadoVacunas(st.perro, st.fecha); if (ev.vencidas.length) return $("e3").textContent = `A ${st.perro.nombre} se le vence(n) ${ev.vencidas.join(", ")} antes de la cita. Actualiza la fecha en Mi cuenta → Mis perros cuando lo vacunes.`; }
   if (!$("vacunas").checked) return $("e3").textContent = "Para atender a tu perro, necesita las vacunas al día.";
+  if (!st.perro && !intake.frecuencia) return $("e3").textContent = "Dinos cada cuánto lo llevas al grooming.";
+  if (!st.perro && !intake.estilos.length) return $("e3").textContent = "Dinos cómo es el día a día de tu perro.";
+  if (!$("nadaEspecial").checked && !v("noHacer")) return $("e3").textContent = "Dinos qué es lo único que NO quieres que le hagamos, o marca «Nada en especial».";
   $("e3").textContent = "";
   guardarLead({ nombre: v("nombre"), telefono: v("telefono"), ...origen }).catch(() => {});
   pintarResumen(); ir(4);
@@ -191,6 +226,7 @@ function pintarResumen() {
     ["Pelaje", st.pelaje],
     ["Día", `${DIAS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`],
     ["Llegada", hora12(st.hora)],
+    ["Recoger aprox.", `${horaRecoger()} (unas ${enPalabras(duracion())} después)`],
     ["Depósito", s.deposito ? `$${s.deposito}` : "No hace falta"],
   ];
   const dl = $("resumen"); dl.innerHTML = "";
@@ -232,7 +268,7 @@ $("a4").onclick = async () => {
       servicio: st.servicio, tamano: st.tamano, extras: st.extras,
       mascota_nombre: $("mascota").value.trim(), raza: $("raza").value.trim(),
       dueno_nombre: $("nombre").value.trim(), telefono: $("telefono").value.trim(), email: $("email").value.trim(),
-      primera_vez: $("primera").checked, vacunas_ok: true, notas: $("notas").value.trim(),
+      primera_vez: $("primera").checked, vacunas_ok: true, notas: notasConIntake(),
       deposito_monto: s.deposito, deposito_metodo: s.deposito ? st.metodo : null,
       estado: s.deposito ? "pendiente_deposito" : "confirmada",
       origen: origen.origen, campana: origen.campana, anuncio: origen.anuncio,
@@ -247,14 +283,14 @@ $("a4").onclick = async () => {
 
 function listo(s) {
   const perro = $("mascota").value.trim();
-  $("listoTexto").textContent = `¡Gracias! Separamos el espacio de ${perro} para ${pintarFechaCorta()} a las ${fin(hora12(st.hora))} Te escribimos por WhatsApp para confirmar.`;
+  $("listoTexto").textContent = `¡Gracias! Separamos el espacio de ${perro} para ${pintarFechaCorta()}: déjalo a las ${hora12(st.hora)} y recógelo a las ${horaRecoger()} (unas ${enPalabras(duracion())} después). Te escribimos por WhatsApp para confirmar.`;
   const pago = $("pagoBox"); pago.innerHTML = "";
   if (s.deposito) {
     const p = document.createElement("p"); p.style.margin = "0";
     p.textContent = `Recibimos tu depósito de $${s.deposito} por ATH Móvil (referencia ${$("depRef").value.trim()}). Isabel lo verifica, te envía la cotización por WhatsApp y confirma tu cita.`;
     pago.appendChild(p);
   } else pago.classList.add("oculto");
-  const msg = encodeURIComponent(`🐾 Nueva cita desde la app\nPerro: ${perro} (${$("raza").value.trim() || "sin raza"}, ${st.tamano})\nServicio: ${st.servicio}\nCuándo: ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}\nCliente: ${$("nombre").value.trim()} · ${$("telefono").value.trim()}${st.fotoPath ? "" : "\n📸 Les envío aquí una foto de mi perro para la cotización."}`);
+  const msg = encodeURIComponent(`🐾 Nueva cita desde la app\nPerro: ${perro} (${$("raza").value.trim() || "sin raza"}, ${st.tamano})\nServicio: ${st.servicio}\nCuándo: ${pintarFechaCorta()} a las ${fin(hora12(st.hora))}\nRecoger: ${horaRecoger()} (unas ${enPalabras(duracion())} después)${notasConIntake() ? "\n" + notasConIntake() : ""}\nCliente: ${$("nombre").value.trim()} · ${$("telefono").value.trim()}${st.fotoPath ? "" : "\n📸 Les envío aquí una foto de mi perro para la cotización."}`);
   const wa = $("waBtn");
   if (CONFIG.whatsappNegocio) wa.href = `https://wa.me/${CONFIG.whatsappNegocio}?text=${msg}`; else wa.classList.add("oculto");
   $("invitaCuenta").classList.toggle("oculto", !!st.usuario);
@@ -335,6 +371,7 @@ function pintarParaQuien() {
 }
 
 function prepararPaso3() {
+  pintarIntake();
   const p = st.perro;
   $("camposPerro").classList.toggle("oculto", !!p);
   $("perroGuardado").classList.toggle("oculto", !p);
@@ -395,6 +432,8 @@ $("aAcceso").onclick = async () => {
   } catch (err) { e.classList.toggle("ok-msg", /^¡Listo!/.test(err.message)); e.textContent = err.message; }
   finally { btn.disabled = false; }
 };
+$("mascota").addEventListener("input", pintarIntake);
+$("nadaEspecial").onchange = () => { $("noHacer").disabled = $("nadaEspecial").checked; };
 $("olvide").onclick = async () => {
   const email = $("cEmail").value.trim(), e = $("eAcceso");
   e.classList.remove("ok-msg");

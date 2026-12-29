@@ -62,3 +62,10 @@ textarea{resize:vertical}
 .check a{color:var(--morado);font-weight:600}
 .ok-msg{color:var(--ok)}
 .pie{text-align:center;font-size:13px;color:#6B6180;margin:28px 0 8px}.pie a{color:var(--morado)}
+.intake{border:1px solid var(--borde);border-radius:18px;padding:16px;margin:16px 0;background:#fff}
+.intake h3{margin:0 0 6px;font-size:18px;color:var(--morado)}
+.intake .preg{font-weight:700;margin:14px 0 8px;font-size:15px}
+.intake .preg small{font-weight:400;color:#6B6180}
+.intake textarea{width:100%;box-sizing:border-box}
+.no-hacer{color:var(--error);font-weight:700}
+.intake-sub{margin:0 0 4px;font-size:14px;color:#6B6180}

@@ -98,7 +98,13 @@ function tarjeta(c) {
     el.querySelector(".org").after(im);
   }
   el.querySelector(".dueno").textContent = `${c.dueno_nombre} · ${telBonito(c.telefono)}`;
-  el.querySelector(".notas").textContent = c.notas ? "Notas: " + c.notas : "";
+  const nEl = el.querySelector(".notas");
+  for (const linea of String(c.notas || "").split("\n").filter(Boolean)) {
+    const s = document.createElement("span"); s.style.display = "block";
+    s.textContent = linea;
+    if (linea.startsWith("🚫")) s.className = "no-hacer";
+    nEl.appendChild(s);
+  }
   const m = c.mascota_id && cache.mascotas[c.mascota_id];
   if (m) {
     const info = document.createElement("small");
